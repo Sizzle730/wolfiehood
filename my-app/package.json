@@ -1,20 +1,26 @@
 {
   "name": "my-app",
   "version": "0.1.0",
+  "type": "module",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "migrate": "tsx scripts/migrate.ts",
     "lint": "eslint"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "jose": "^6.2.18",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@next/env": "^16.4.6",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^20",
@@ -24,6 +30,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
