@@ -1,11 +1,4 @@
-/**
- * AvatarPicker.tsx
- *
- * The avatar as it is now (or will be), and a button to choose an image file.
- * On the sign up page the file input is part of the form (name="avatar"),
- * so the file goes to the server with everything else; on the account page,
- * onChoose uploads it the moment it is chosen.
- */
+
 'use client';
 
 import { useEffect, useState, type ChangeEvent } from 'react';
@@ -19,7 +12,7 @@ interface AvatarPickerProps {
 }
 
 function initialsOf(name: string): string {
-    const names = name.trim().split(\/s+/).filter((word) => word.length > 0);
+    const names = name.trim().split(/\/s+/).filter((word) => word.length > 0);
     const firstInitial = names[0][0];
     let secondInitial = '';
     if (names.length > 1) {
