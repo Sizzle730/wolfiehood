@@ -46,7 +46,7 @@ export function validateRegistration(input: RegistrationInput): RegistrationErro
         errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`;
     }
     if (input.confirmPassword !== input.password) {
-        errors.confirmPassword === 'Passwords do not match'
+        errors.confirmPassword = 'Passwords do not match';
     }
     if (input.avatar !== null) {
         const problem = avatarProblem(input.avatar);

@@ -12,7 +12,10 @@ interface AvatarPickerProps {
 }
 
 function initialsOf(name: string): string {
-    const names = name.trim().split(/\/s+/).filter((word) => word.length > 0);
+    const names = name.trim().split(/\s+/).filter((word) => word.length > 0);
+    if (names.length === 0) {
+        return '?';
+    }
     const firstInitial = names[0][0];
     let secondInitial = '';
     if (names.length > 1) {
@@ -50,7 +53,7 @@ export default function AvatarPicker({ avatar, username, onChanged, error, disab
                 {previewUrl !== null ? (
                     <img src={previewUrl} alt='' className='h-12 w-12 shrink-0 rounded-full object-cover'/> // if there is an avatar the user uploaded
                 ) : (   // the default avatar
-                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-600 text-lg font-semibold text-shadow-white'>
+                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-500 text-lg font-semibold text-white'>
                         {initialsOf(username)} 
                     </div>  
                 )}
