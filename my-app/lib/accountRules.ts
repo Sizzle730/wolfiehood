@@ -17,6 +17,13 @@ export interface RegistrationErrors {   // the error message types for each fiel
     avatar?: string;
 }
 
+export interface LoginInput {
+    email: string,
+    password: string;
+}
+
+export type LoginErrors = Partial<Record<keyof LoginInput, string>>;
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function normalizeEmail(email: string): string {
@@ -56,6 +63,17 @@ export function validateRegistration(input: RegistrationInput): RegistrationErro
         }
     }
 
+    return errors;
+}
+
+export function validateLogin(input: LoginInput): LoginErrors {
+    const errors: LoginErrors = {};
+    if (!EMAIL.test(normalizeEmail(input.email))) {
+        errors.email = 'Enter a valid email address';
+    }
+    if (input.password.length === 0) {
+        errors.password = 'Enter your password.';
+    }
     return errors;
 }
 
