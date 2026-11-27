@@ -8,7 +8,11 @@ const buttonClasses =
 
 export default function WelcomePage() {
   return (
-    <main className="grid justify-items-center px-4 pt-[clamp(2rem,9vh,6rem)] pb-12">
+    <main className="grid min-h-svh content-start justify-items-center
+                    bg-[#100305]
+                    bg-[radial-gradient(ellipse_at_50%_28%,#651323_0%,#2e0811_45%,#100305_80%)]
+                    px-4 pt-[clamp(2rem,9vh,6rem)] pb-12"
+    >
       <section aria-labelledby="welcome-title" 
                className="grid w-full max-w-[37rem] justify-items-center gap-5 rounded-xl
                           border border-gray-200 bg-white p-6 text-center text-gray-900 shadow-lg shadow-red-950/30 sm:p-10">
