@@ -14,6 +14,15 @@ export interface AccountLoginRow {
     password_hash: string;
 }
 
+export async function findById(id: string): Promise<{ id: string; username: string } | null> {
+    const [row] = await query<{ id: string; username: string }>(
+        'SELECT id, username FROM users WHERE id = $1',
+        [id],
+    );
+
+    return row ?? null;
+}
+
 export async function findByEmail(email: string): Promise<AccountLoginRow | null> {
     const [row] = await query<AccountLoginRow>(
         'SELECT id, username, password_hash FROM users WHERE email = $1', [email]);
