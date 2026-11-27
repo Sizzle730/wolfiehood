@@ -1,10 +1,16 @@
 import { RegistrationErrors, validateRegistration, RegistrationInput } from "@/lib/accountRules";
+import type { LoginErrors, LoginInput } from "@/lib/accountRules";
 
 export interface RegisterResult {
     ok: boolean;
     fieldErrors: RegistrationErrors;
     message: string | null;
 }
+
+type LoginResult = 
+    | { ok: true }
+    | { ok: false; fieldErrors: LoginErrors; message: string };
+
 export function useAccount() {
     function validateForm(input: RegistrationInput): RegistrationErrors {
         return validateRegistration(input);
@@ -50,5 +56,30 @@ export function useAccount() {
         return { ok: false, fieldErrors, message };
     }
 
-    return { validateForm, register };
+    async function login(input: LoginInput): Promise<LoginResult> {
+        const fallbackMessage = 'Could not login sign in. Please try again.';
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(input),
+            });
+            if (response.status === 204) return { ok: true };
+
+            const body = await response.json() as {
+                message?: string;
+                fieldErrors?: LoginErrors;
+            };
+
+            return {
+                ok: false,
+                fieldErrors: body.fieldErrors ?? {},
+                message: body.message ?? fallbackMessage,
+            };
+        } catch {
+            return { ok: false, fieldErrors: {}, message: fallbackMessage };
+        }
+    }   
+
+    return { validateForm, register, login };
 }
