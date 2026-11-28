@@ -1,5 +1,6 @@
 import 'server-only';
 import { query } from "@/db/db";
+import type { Viewer } from '../definitions';
 
 export interface NewAccount {
     email: string;
@@ -14,9 +15,27 @@ export interface AccountLoginRow {
     password_hash: string;
 }
 
-export async function findById(id: string): Promise<{ id: string; username: string } | null> {
-    const [row] = await query<{ id: string; username: string }>(
-        'SELECT id, username FROM users WHERE id = $1',
+export async function findById(id: string): Promise<Viewer | null> {
+    const [row] = await query<{ id: string; username: string, has_avatar: boolean }>(
+        `SELECT id, username,
+                (avatar is NOT NULL AND avatar_type IS NOT NULL) AS has_avatar
+         FROM users
+         WHERE id = $1`,
+        [id],
+    );
+    if (!row) return null;
+    return {
+        id: row.id,
+        username: row.username,
+        avatarUrl: row.has_avatar ? `/api/users/${row.id}/avatar` : null,
+    };
+}
+
+export async function findAvatar(id: string) {
+    const [row] = await query<{ avatar: Buffer; avatar_type: string }>(
+        `SELECT avatar, avatar_type
+         FROM users
+         WHERE id = $1 AND avatar IS NOT NULL AND avatar_type IS NOT NULL`,
         [id],
     );
 
