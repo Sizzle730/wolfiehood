@@ -5,10 +5,10 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { findById } from './dal/accounts';
+import { UUID_PATTERN } from './definitions';
 
 const SESSION_COOKIE = 'session';
 const SESSION_SECONDS = 24 * 60 * 60;
-const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 function sessionKey() {
     const secret = process.env.SESSION_SECRET;
