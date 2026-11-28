@@ -1,5 +1,6 @@
 import 'server-only';
 import { query } from "@/db/db";
+import type { Viewer } from '../definitions';
 
 export interface NewAccount {
     email: string;
@@ -30,9 +31,27 @@ export interface AccountChanges {
     avatar?: { data: Buffer; type: string } | null;
 }
 
-export async function findById(id: string): Promise<{ id: string; username: string } | null> {
-    const [row] = await query<{ id: string; username: string }>(
-        'SELECT id, username FROM users WHERE id = $1',
+export async function findById(id: string): Promise<Viewer | null> {
+    const [row] = await query<{ id: string; username: string, has_avatar: boolean }>(
+        `SELECT id, username,
+                (avatar is NOT NULL AND avatar_type IS NOT NULL) AS has_avatar
+         FROM users
+         WHERE id = $1`,
+        [id],
+    );
+    if (!row) return null;
+    return {
+        id: row.id,
+        username: row.username,
+        avatarUrl: row.has_avatar ? `/api/users/${row.id}/avatar` : null,
+    };
+}
+
+export async function findAvatar(id: string) {
+    const [row] = await query<{ avatar: Buffer; avatar_type: string }>(
+        `SELECT avatar, avatar_type
+         FROM users
+         WHERE id = $1 AND avatar IS NOT NULL AND avatar_type IS NOT NULL`,
         [id],
     );
 
@@ -45,25 +64,6 @@ export async function findByEmail(email: string): Promise<AccountLoginRow | null
     
     return row ?? null;
 }
-
-export async function findAvatar(id: string): Promise<{ data: Buffer; type: string } | null> {
-    const [row] = await query<{ avatar: Buffer | null; avatar_type: string | null }>(
-        'Select avatar, avatar_type FROM users WHERE id = $1', 
-        [id]);
-    if (!row || row.avatar === null || row.avatar_type === null) {
-        return null;
-    }
-    return { data: row.avatar, type: row.avatar_type };   
-}
-
-export async function getAccountDetails(id: string): Promise<AccountDetailsRow | null> {
-    const [row] = await query<AccountDetailsRow>(
-        `Select id, email, username, password_hash, avatar_type, share_portfolio
-         FROM users WHERE id = $1`,
-        [id]);
-    return row ?? null;
-}
-
 
 export async function createAccount(account: NewAccount): Promise<string> {
     const [row] = await query<{ id: string }>(
