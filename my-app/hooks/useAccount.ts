@@ -1,5 +1,5 @@
-import { RegistrationErrors, validateRegistration, RegistrationInput } from "@/lib/accountRules";
-import type { LoginErrors, LoginInput } from "@/lib/accountRules";
+import { RegistrationErrors, validateRegistration, RegistrationInput, validateAccountChanges } from "@/lib/accountRules";
+import type { AccountChangesErrors, LoginErrors, LoginInput } from "@/lib/accountRules";
 
 export interface RegisterResult {
     ok: boolean;
@@ -10,6 +10,10 @@ export interface RegisterResult {
 type LoginResult = 
     | { ok: true }
     | { ok: false; fieldErrors: LoginErrors; message: string };
+
+type SaveAccountResult =
+    | { ok: true }
+    | { ok: false; fieldErrors: AccountChangesErrors; message: string };
 
 export function useAccount() {
     function validateForm(input: RegistrationInput): RegistrationErrors {
@@ -81,5 +85,43 @@ export function useAccount() {
         }
     }   
 
-    return { validateForm, register, login };
+    function validateChanges(input: AccountChangesInput): AccountChangesErrors {
+        return validateAccountChanges(input);
+    }
+
+    async function saveAccount(input: AccountChangesInput): Promise<SaveAccountResult> {
+        const fallbackMessage = 'Could not save account changes. Please try again.';
+
+        const formData = new FormData();
+        formData.append('username', input.username);
+        formData.append('sharePortfolio', String(input.sharePortfolio));
+
+        if (input.currentPassword !== '' || input.newPassword !== '' || input.confirmPassword !== '') {
+            formData.append('currentPassword', input.currentPassword);
+            formData.append('newPassword', input.newPassword);
+            formData.append('confirmPassword', input.confirmPassword);
+        }
+
+        if (input.avatar !== null) {
+            formData.append('avatar', input.avatar);
+        }
+
+        try {
+            const response = await fetch('/api/account', { method: 'PATCH', body: formData});
+            if (response.status === 204) return {ok: true};
+
+            const body = await response.json() as {
+                message?: string;
+                fieldErrors?: AccountChangesErrors;
+            };
+            return {
+                ok: false,
+                fieldErrors: body.fieldErrors ?? {},
+                message: body.message ?? fallbackMessage,
+            };
+        } catch {
+            return { ok: false, fieldErrors: {}, message: fallbackMessage };
+        }
+    }
+    return { validateForm, register, login, saveAccount };
 }
