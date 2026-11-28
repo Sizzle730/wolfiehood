@@ -10,6 +10,13 @@ import { UUID_PATTERN } from './definitions';
 const SESSION_COOKIE = 'session';
 const SESSION_SECONDS = 24 * 60 * 60;
 
+const sessionCookieOptions = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/'
+} as const;
+
 function sessionKey() {
     const secret = process.env.SESSION_SECRET;
     if (!secret) throw new Error('SESSION_SECRET is missing from the environment.')
@@ -26,11 +33,16 @@ export async function createSession(userId: string) {
     
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE, token, {
-        httpOnly:true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        path: '/',
+        ...sessionCookieOptions,
         maxAge: SESSION_SECONDS,
+    });
+}
+
+export async function deleteSession() {
+    const cookieStore = await cookies();
+    cookieStore.set(SESSION_COOKIE, '', {
+        ...sessionCookieOptions,
+        maxAge: 0
     });
 }
 
