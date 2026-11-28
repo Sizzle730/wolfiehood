@@ -108,3 +108,11 @@ export async function updateAccount(id: string, changes: AccountChanges): Promis
                     WHERE id = $${values.length}`, values);
 
 }
+
+export async function getAccountDetails(id: string): Promise<AccountDetailsRow | null> {
+    const [row] = await query<AccountDetailsRow>(
+        `Select id, email, username, password_hash, avatar_type, share_portfolio
+         FROM users WHERE id = $1`,
+        [id]);
+    return row ?? null;
+}
