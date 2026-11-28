@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import AvatarPicker from "./AvatarPicker";
 import Link from 'next/link';
+import Field from '@/components/Field';
 
 type FieldName = keyof RegistrationErrors;
 
