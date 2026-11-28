@@ -1,5 +1,5 @@
 import { RegistrationErrors, validateRegistration, RegistrationInput, validateAccountChanges } from "@/lib/accountRules";
-import type { AccountChangesErrors, LoginErrors, LoginInput } from "@/lib/accountRules";
+import type { AccountChangesErrors, AccountChangesInput, LoginErrors, LoginInput } from "@/lib/accountRules";
 
 export interface RegisterResult {
     ok: boolean;
@@ -123,5 +123,5 @@ export function useAccount() {
             return { ok: false, fieldErrors: {}, message: fallbackMessage };
         }
     }
-    return { validateForm, register, login, saveAccount };
+    return { validateForm, register, login, saveAccount, validateChanges };
 }
