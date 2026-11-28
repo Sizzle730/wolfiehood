@@ -9,6 +9,7 @@ interface AvatarPickerProps {
     onChanged: (file: File | null) => void;
     error?: string;
     disabled?: boolean;
+    currentAvatarUrl?: string | null;   // if the user already has an avatar
 }
 
 function initialsOf(name: string): string {
@@ -24,7 +25,7 @@ function initialsOf(name: string): string {
     return (firstInitial + secondInitial).toUpperCase();
 }
 
-export default function AvatarPicker({ avatar, username, onChanged, error, disabled }: AvatarPickerProps) {
+export default function AvatarPicker({ avatar, currentAvatarUrl = null, username, onChanged, error, disabled = false }: AvatarPickerProps) {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
     // a preview URL holds the file in memory until it is revoked
@@ -45,6 +46,11 @@ export default function AvatarPicker({ avatar, username, onChanged, error, disab
             return;
         }
         onChanged(files[0]);
+    }
+
+    let imageUrl = previewUrl;
+    if (imageUrl === null) {
+        imageUrl = currentAvatarUrl;
     }
 
     return (
