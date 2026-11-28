@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense, type ReactNode } from 'react';
+import SiteHeader from '@/components/SiteHeader';
+import { ViewerProvider } from '@/components/ViewerProvider';
+import { getViewer } from '@/lib/session';
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,7 +27,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body>{children}</body>
+      <body className="flex min-h-svh flex-col">
+        <Suspense fallback={<div aria-hidden="true" className="h-14 shrink-0 bg-red-900" />}>
+            <SiteFrame>{children}</SiteFrame>
+        </Suspense>
+    </body>
     </html>
   );
+}
+
+async function SiteFrame({ children }: { children: ReactNode }) {
+    const viewer = await getViewer();
+    return (
+        <ViewerProvider viewer={viewer}>
+            <SiteHeader />
+            {children}
+        </ViewerProvider>
+    );
 }
