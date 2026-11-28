@@ -1,3 +1,4 @@
+import { error } from "console";
 import { AVATAR_TYPES, MAX_AVATAR_BYTES, MIN_PASSWORD_LENGTH } from "./definitions";
 
 
@@ -9,12 +10,29 @@ export interface RegistrationInput {    // the input types for each field
     avatar: File | null;
 }
 
+export interface AccountChangesInput {
+    username: string;
+    avatar: File | null;
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+    sharePortfolio: boolean;
+}
+
 export interface RegistrationErrors {   // the error message types for each field
     email?: string;
     username?: string;
     password?: string;
     confirmPassword?: string;
     avatar?: string;
+}
+
+export interface AccountChangesErrors {
+    username?: string;
+    avatar?: string;
+    currentPassword?: string;
+    newPassword?: string;
+    confirmPassword?: string;
 }
 
 export interface LoginInput {
@@ -79,4 +97,37 @@ export function validateLogin(input: LoginInput): LoginErrors {
 
 export function hasErrors(errors: RegistrationErrors): boolean {
     return Object.keys(errors).length > 0;
+}
+
+export function checkWantsPasswordChange(input: AccountChangesInput): boolean {
+    return input.currentPassword !== '' || input.newPassword !== '' || input.confirmPassword !== '';
+}
+
+export function validateAccountChanges(input: AccountChangesInput): AccountChangesErrors {
+    const errors: AccountChangesErrors = {};
+
+    if (input.username.trim().length === 0) {
+        errors.username = 'Enter a user name';
+    }
+
+    if (input.avatar !== null) {
+        const problem = avatarProblem(input.avatar);
+        if (problem !== null) {
+            errors.avatar = problem;
+        }
+    }
+    
+    if (checkWantsPasswordChange(input)) {
+        if (input.currentPassword === '') {
+            errors.currentPassword = 'Enter your current password to change it';
+        }
+        if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+            errors.newPassword = `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`;
+        }
+        if (input.confirmPassword !== input.newPassword) {
+            errors.confirmPassword = 'Passwords do not match';
+        }
+    }
+
+    return errors;
 }
