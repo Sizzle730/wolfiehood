@@ -10,7 +10,7 @@ interface FieldProps {
     onBlur: () => void;
 }
 
-function Field({ id, label, type, autoComplete, value, error, disabled, onChange, onBlur }: FieldProps) {
+export default function Field({ id, label, type, autoComplete, value, error, disabled, onChange, onBlur }: FieldProps) {
     const errorId = `${id}-error`;
     const hasError = error !== undefined;
 
