@@ -5,12 +5,13 @@ interface FieldProps {
     autoComplete: string;   // for password managers
     value: string;
     error?: string;
-    disabled: boolean;
-    onChange: (value: string) => void;
-    onBlur: () => void;
+    disabled?: boolean;
+    onChange?: (value: string) => void;
+    onBlur?: () => void;
+    readOnly?: boolean;
 }
 
-export default function Field({ id, label, type, autoComplete, value, error, disabled, onChange, onBlur }: FieldProps) {
+export default function Field({ id, label, type, autoComplete, value, error, disabled, onChange, onBlur, readOnly }: FieldProps) {
     const errorId = `${id}-error`;
     const hasError = error !== undefined;
 
@@ -28,7 +29,8 @@ export default function Field({ id, label, type, autoComplete, value, error, dis
                 autoComplete={autoComplete} 
                 value={value}
                 disabled={disabled}
-                onChange={(event) => onChange(event.target.value)}
+                onChange={(event) => onChange?.(event.target.value)}
+                readOnly={readOnly}
                 onBlur={onBlur}/>
             {hasError && <p id={errorId} className="text-sm text-red-400">{error}</p>}
         </div>
