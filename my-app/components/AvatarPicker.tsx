@@ -13,7 +13,7 @@ interface AvatarPickerProps {
 }
 
 function initialsOf(name: string): string {
-    const names = name.trim().split(/\s+/).filter((word) => word.length > 0);
+    const names = name?.trim().split(/\s+/).filter((word) => word.length > 0);
     if (names.length === 0) {
         return '?';
     }
