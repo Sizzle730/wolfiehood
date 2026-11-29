@@ -51,7 +51,7 @@ test('guest session is empty and private URLs redirect to Login page', async ({ 
     expect(session.status()).toBe(200);
     expect(await session.json()).toEqual({ viewer: null });
 
-    for (const path of ['/portfolio', '/edit-account']) {
+    for (const path of ['/portfolio', '/account']) {
         await page.goto(path);
         await expect(page).toHaveURL('/login');
         await expect(page.getByRole('heading', { name: 'Log In' })).toBeVisible();
