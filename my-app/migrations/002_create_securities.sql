@@ -1,7 +1,7 @@
 CREATE TABLE securities (
     id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    symbol                  text NON NULL UNIQUE,
-    company_name            text NON NULL,
+    symbol                  text NOT NULL UNIQUE,
+    company_name            text NOT NULL,
     exchange                text,
     sector                  text,
     sic_description         text,
@@ -18,7 +18,7 @@ CREATE TABLE securities (
     eps                     numeric,
     total_assets            numeric,
     liabilities             numeric,
-    equity                  numeric
+    equity                  numeric,
 
     open_price              numeric,
     close_price             numeric,
@@ -40,4 +40,4 @@ CREATE TABLE securities (
     market_as_of            date,
     market_updated_at       timestamptz,
     fundamentals_updated_at timestamptz
-)
+);
