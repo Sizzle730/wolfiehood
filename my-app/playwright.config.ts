@@ -17,7 +17,7 @@ if (process.env.DATABASE_URL) {
 
 const schema = process.env.WOLFIEHOOD_E2E_SCHEMA ??= `e2e_${randomUUID().replaceAll('-', '')}`;
 database.searchParams.set('options', `-c search_path=${schema}`);
-process.env.WOLFIEHOOD_E2E_SCHEMA = database.href;
+process.env.WOLFIEHOOD_E2E_DATABASE_URL = database.href;
 
 const baseURL = 'http://127.0.0.1:3100';
 
