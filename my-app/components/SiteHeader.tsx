@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useAccount } from "@/hooks/useAccount";
 import { useViewer } from "./ViewerProvider";
 
 const publicPages = [
@@ -80,12 +81,29 @@ function PrimaryNav() {
 
 function AccountMenu() {
     const viewer = useViewer();
+    const { logout } = useAccount();
+    const [logoutPending, setLogoutPending] = useState(false);
+    const [logoutError, setLogoutError] = useState('');
     const menuRef = useRef<HTMLDetailsElement>(null);
     const initials = viewer?.username.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase();
     const pathname = usePathname();
     
     function closeMenu() {
         if (menuRef.current) menuRef.current.open = false;
+    }
+
+    async function handleLogout() {
+        if (logoutPending) return;
+
+        setLogoutPending(true);
+        setLogoutError('');
+        if (await logout()) {
+            window.location.replace('/');
+            return;
+        }
+
+        setLogoutError('Could not sign out. Please try again.');
+        setLogoutPending(false);
     }
 
     return (
@@ -122,9 +140,20 @@ function AccountMenu() {
                         <Link href={`/account?returnTo=${encodeURIComponent(pathname)}`} onClick={closeMenu} className={menuItemClasses}>
                             Edit Account
                         </Link>
-                        <button type="button" disabled className="w-full px-3 py-2 text-left text-sm text-gray-500">
-                            Logout
+                        <button 
+                            type="button"
+                            onClick={handleLogout}
+                            disabled={logoutPending}
+                            className={`${menuItemClasses} disabled:cursor-wait disabled:opacity-60`}
+                        >
+                            {logoutPending ? 'Signing out…' : 'Logout'}
                         </button>
+
+                        {logoutError && (
+                            <p role="alert" className="px-3 py-2 text-sm text-red-900">
+                                {logoutError}
+                            </p>
+                        )}
                     </>
                 ) : (
                     <>

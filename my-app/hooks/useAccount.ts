@@ -83,7 +83,16 @@ export function useAccount() {
         } catch {
             return { ok: false, fieldErrors: {}, message: fallbackMessage };
         }
-    }   
+    }
+
+    async function logout(): Promise<boolean> {
+        try {
+            const response = await fetch('/api/auth/logout', { method: 'POST' });
+            return response.status === 204 || response.status === 401;
+        } catch {
+            return false;
+        }
+    }
 
     function validateChanges(input: AccountChangesInput): AccountChangesErrors {
         return validateAccountChanges(input);
@@ -123,5 +132,5 @@ export function useAccount() {
             return { ok: false, fieldErrors: {}, message: fallbackMessage };
         }
     }
-    return { validateForm, register, login, saveAccount, validateChanges };
+    return { validateForm, register, login, logout, saveAccount, validateChanges };
 }
