@@ -1,0 +1,160 @@
+import nextEnv from '@next/env';
+import { closeDatabase } from '../db/db';
+
+nextEnv.loadEnvConfig(process.cwd());
+
+const NASDAQ_LISTED_URL = 'https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt';
+const OTHER_LISTED_URL = 'https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt';
+const SP500_URL = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv';
+
+const DOW_30_SYMBOLS = [
+    'AAPL', 'AMGN', 'AMZN', 'AXP', 'BA', 'CAT', 'CRM', 'CSCO', 'CVX', 'DIS', 'GOOGL', 'GS', 'HD', 
+    'HON', 'IBM', 'JNJ', 'JPM', 'KO', 'MCD', 'MMM','MRK', 'MSFT', 'NKE', 'NVDA', 'PG', 'SHW', 
+    'TRV', 'UNH', 'V', 'WMT',
+];
+
+const EXCHANGE_NAMES: Record<string, string> = {
+    A: 'NYSE American',
+    N: 'NYSE',
+    P: 'NYSE Arca',
+    Z: 'Cboe BZX',
+    V: 'IEX',
+};
+
+interface UniverseSecurity {
+    symbol: string;
+    companyName: string;
+    exchange: string;
+    securityType: 'Stock' | 'ETF';
+    sector: string | null;
+    cik: string | null;
+    isNasdaq: boolean;
+    isSp500: boolean;
+    isDow30: boolean;
+}
+
+interface Sp500Member {
+    companyName: string;
+    sector: string;
+    cik: string;
+}
+
+async function download(url: string): Promise<string> {
+    let response: Response;
+    try {
+        response = await fetch(url);
+    } catch (error) {
+        const reason = error instanceof Error? error.message : String(error);
+        throw new Error('Could not download ${url} (${reason}). Might be a network problem');
+    }
+    if (!response.ok) {
+        throw new Error('Could not download ${url}. Server response: ${response.status} ${response.statusText}');
+    }
+    return response.text();
+}
+
+function parseFile(text: string): Record<string, string>[] {    // returns an object per security
+    const lines = text.split(/\r?\n/);
+    const columnNames = lines[0].split('|');
+    const rows: Record<string, string>[] = [];
+
+    for (let lineNumber = 1; lineNumber < lines.length; lineNumber++) {
+        const line = lines[lineNumber];
+        if (line.trim() === '' || line.startsWith('File Creation Time')) {  // File Creation Time is the last line in the nasdaq trader files
+            continue;
+        }
+        const fields = line.split('|');
+        const row: Record<string, string> = {};
+        for (let column = 0; column < columnNames.length; column++) {
+            row[columnNames[column]] = fields[column] ?? '';
+        }
+        rows.push(row);
+    }
+    return rows;
+}
+
+function splitCsvLine(line: string): string[] {
+    const fields: string[] = [];
+    let current = '';
+    let insideQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (insideQuotes) {
+            if (char === '"' && line[i + 1] === '"') {
+                current += '"';
+                i++;
+            } 
+            else if (char === '"') {
+                insideQuotes = false;
+            }
+            else {
+                current += char;
+            }
+        }
+        else if (char === '"') {
+            insideQuotes = true;
+        }
+        else if (char === ',') {
+            fields.push(current);
+            current = '';
+        }
+        else {
+            current += char;
+        }
+    }
+    fields.push(current);
+    return fields;
+}
+
+function parseSp500(text: string): Map<string, Sp500Member> {
+    const lines = text.split(/\r?\n/);
+    const symbolColumn = 0;
+    const nameColumn = 1;
+    const sectorColumn = 2;
+    const cikColumn = 7;
+
+    const members = new Map<string, Sp500Member>();
+    for (let lineNumber = 1; lineNumber < lines.length; lineNumber++) {
+        const line = lines[lineNumber];
+        if (line.trim() === '') {
+            continue;
+        }
+        const fields = splitCsvLine(line);
+        members.set(fields[symbolColumn], {
+            companyName: fields[nameColumn],
+            sector: fields[sectorColumn],
+            cik: fields[cikColumn],
+        });
+    }
+    return members;
+}
+
+function cleanCompanyName(name: string): string {
+    const dashPos = name.indexOf('-');
+    if (dashPos === -1) {
+        return name.trim();
+    }
+    return name.slice(0, dashPos).trim();
+}
+
+function buildUniverse() {
+
+}
+
+async function saveSecurity() {
+
+}
+
+async function importUniverse() {
+
+}
+
+try {
+    await importUniverse();
+} catch (error) {
+    console.error(`Importing stock universe failed: ${error instanceof Error ? error.message : error}`);
+    process.exitCode = 1;
+} finally {
+    await closeDatabase();
+}
