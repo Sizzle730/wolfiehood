@@ -138,8 +138,59 @@ function cleanCompanyName(name: string): string {
     return name.slice(0, dashPos).trim();
 }
 
-function buildUniverse() {
+function buildUniverse(nasdaqText: string, otherText: string, sp500Text: Map<string, Sp500Member>): UniverseSecurity[] {
+    const dowSymbols = new Set(DOW_30_SYMBOLS);
+    const universe: UniverseSecurity[] = [];
 
+    for (const row of parseFile(nasdaqText)) {
+        if (row['Test Issue'] === 'Y') {
+            continue;
+        }
+        const symbol = row['symbol'];
+        const member = sp500Text.get(symbol);
+        const isSp500 = member !== undefined;
+        const isDow30 = dowSymbols.has(symbol);
+
+        universe.push({
+            symbol,
+            companyName: member ? member.companyName: cleanCompanyName(row['Security Name']),
+            exchange: 'NASDAQ',
+            securityType: row['ETF'] === 'Y' ? 'ETF' : 'Stock',
+            sector: member ? member.sector : null,
+            cik: member ? member.cik : null,
+            isNasdaq: true,
+            isSp500,
+            isDow30,
+        });
+    }
+
+    for (const row of parseFile(otherText)) {
+        if (row['Test Issue'] === 'Y') {
+            continue;
+        }
+        const symbol = row['ACT Symbol'];
+        const member = sp500Text.get(symbol);
+        const isSp500 = member !== undefined;
+        const isDow30 = dowSymbols.has(symbol);
+        
+        if (!isSp500 && !isDow30) {
+            continue;
+        }
+
+        universe.push({
+            symbol,
+            companyName: member ? member.companyName: cleanCompanyName(row['Security Name']),
+            exchange: EXCHANGE_NAMES[row['Exchange']] ?? row['Exchange'],
+            securityType: row['ETF'] === 'Y' ? 'ETF' : 'Stock',
+            sector: member ? member.sector : null,
+            cik: member ? member.cik : null,
+            isNasdaq: false,
+            isSp500,
+            isDow30,
+        });
+    }
+
+    return universe;
 }
 
 async function saveSecurity() {
