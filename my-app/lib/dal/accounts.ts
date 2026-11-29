@@ -15,6 +15,22 @@ export interface AccountLoginRow {
     password_hash: string;
 }
 
+export interface AccountDetailsRow {
+    id: string;
+    email: string;
+    username: string;
+    password_hash: string;
+    avatar_type: string | null;
+    share_portfolio: boolean;
+}
+
+export interface AccountChanges {
+    username?: string;
+    passwordHash?: string;
+    sharePortfolio?: boolean;
+    avatar?: { data: Buffer; type: string } | null;
+}
+
 export async function findById(id: string): Promise<Viewer | null> {
     const [row] = await query<{ id: string; username: string, has_avatar: boolean }>(
         `SELECT id, username,
@@ -57,4 +73,46 @@ export async function createAccount(account: NewAccount): Promise<string> {
         [account.email, account.username, account.passwordHash, account.avatar?.data ?? null, account.avatar?.type ?? null]);
     
     return row.id;
+}
+
+export async function updateAccount(id: string, changes: AccountChanges): Promise<void> {
+    const sets: string[] = [];
+    const values: unknown[] = [];
+
+    function addChange(column: string, value: unknown) {
+        values.push(value);
+        sets.push(`${column} = $${values.length}`);
+    }
+
+    if (changes.username !== undefined) {
+        addChange('username', changes.username);
+    }
+    if (changes.passwordHash !== undefined) {
+        addChange('password_hash', changes.passwordHash);
+    }
+    if (changes.sharePortfolio !== undefined) {
+        addChange('share_portfolio', changes.sharePortfolio);
+    }
+    if (changes.avatar !== undefined) {
+        addChange('avatar', changes.avatar?.data);
+        addChange('avatar_type', changes.avatar?.type);
+    }
+
+    if (sets.length === 0) {
+        return;
+    }
+    values.push(id);
+
+    await query(`UPDATE users 
+                    SET ${sets.join(', ')} 
+                    WHERE id = $${values.length}`, values);
+
+}
+
+export async function getAccountDetails(id: string): Promise<AccountDetailsRow | null> {
+    const [row] = await query<AccountDetailsRow>(
+        `Select id, email, username, password_hash, avatar_type, share_portfolio
+         FROM users WHERE id = $1`,
+        [id]);
+    return row ?? null;
 }
