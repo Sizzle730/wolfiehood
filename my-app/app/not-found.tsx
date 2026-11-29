@@ -9,11 +9,11 @@ export default function NotFound() {
                             p-6 text-center text-gray-900 shadow-md shadow-red-950/30"
             >
                 <h1 id="not-found-title" className="text-2xl font-bold">
-                    Page not found
+                    404 • Page not found
                 </h1>
 
                 <p className="mt-2 text-gray-600">
-                    We couldn't find the page you requested.
+                    We couldn’t find the page you requested.
                 </p>
 
                 <Link
