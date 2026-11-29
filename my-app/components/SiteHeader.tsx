@@ -86,7 +86,8 @@ function AccountMenu() {
     const [logoutError, setLogoutError] = useState('');
     const menuRef = useRef<HTMLDetailsElement>(null);
     const initials = viewer?.username.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase();
-
+    const pathname = usePathname();
+    
     function closeMenu() {
         if (menuRef.current) menuRef.current.open = false;
     }
@@ -136,7 +137,7 @@ function AccountMenu() {
             >
                 {viewer ? (
                     <>
-                        <Link href="/account" onClick={closeMenu} className={menuItemClasses}>
+                        <Link href={`/account?returnTo=${encodeURIComponent(pathname)}`} onClick={closeMenu} className={menuItemClasses}>
                             Edit Account
                         </Link>
                         <button 
