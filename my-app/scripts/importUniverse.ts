@@ -1,5 +1,6 @@
 import nextEnv from '@next/env';
-import { closeDatabase } from '../db/db';
+import { closeDatabase, withTransaction, query } from '../db/db';
+import { PoolClient } from 'pg';
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -45,10 +46,10 @@ async function download(url: string): Promise<string> {
         response = await fetch(url);
     } catch (error) {
         const reason = error instanceof Error? error.message : String(error);
-        throw new Error('Could not download ${url} (${reason}). Might be a network problem');
+        throw new Error(`Could not download ${url} (${reason}). Might be a network problem`);
     }
     if (!response.ok) {
-        throw new Error('Could not download ${url}. Server response: ${response.status} ${response.statusText}');
+        throw new Error(`Could not download ${url}. Server response: ${response.status} ${response.statusText}`);
     }
     return response.text();
 }
@@ -146,7 +147,7 @@ function buildUniverse(nasdaqText: string, otherText: string, sp500Text: Map<str
         if (row['Test Issue'] === 'Y') {
             continue;
         }
-        const symbol = row['symbol'];
+        const symbol = row['Symbol'];
         const member = sp500Text.get(symbol);
         const isSp500 = member !== undefined;
         const isDow30 = dowSymbols.has(symbol);
@@ -193,12 +194,72 @@ function buildUniverse(nasdaqText: string, otherText: string, sp500Text: Map<str
     return universe;
 }
 
-async function saveSecurity() {
-
+async function saveSecurity(client: PoolClient, security: UniverseSecurity) {
+    await client.query(
+        `INSERT INTO securities
+            (symbol, company_name, exchange, security_type, sector, cik, is_nasdaq, is_sp500, is_dow30)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            ON CONFLICT (symbol) DO UPDATE SET
+                company_name        = EXCLUDED.company_name,
+                exchange            = EXCLUDED.exchange,
+                security_type       = EXCLUDED.security_type,
+                sector              = COALESCE(EXCLUDED.sector, securities.sector),
+                cik                 = COALESCE(EXCLUDED.cik, securities.cik),
+                is_nasdaq           = EXCLUDED.is_nasdaq,
+                is_sp500            = EXCLUDED.is_sp500,
+                is_dow30            = EXCLUDED.is_dow30`,
+        [
+            security.symbol,
+            security.companyName,
+            security.exchange,
+            security.securityType,
+            security.sector,
+            security.cik,
+            security.isNasdaq,
+            security.isSp500,
+            security.isDow30,
+        ]
+    );
 }
 
 async function importUniverse() {
+    console.log('Downloading symbol directories and S&P 500 list...');
+    console.log('');
+    const nasdaqText = await download(NASDAQ_LISTED_URL);
+    const otherText = await download(OTHER_LISTED_URL);
+    const sp500Text = await download(SP500_URL);
 
+    const sp500 = parseSp500(sp500Text);
+    const universe = buildUniverse(nasdaqText, otherText, sp500);
+
+    if (universe.length === 0) {
+        throw new Error('No securities found in the downloaded data. Something is wrong.');
+    }
+    console.log(`Found ${universe.length} securities in the downloaded data.`);
+
+    await withTransaction(async (client) => {
+        await client.query('UPDATE securities SET is_sp500 = false, is_dow30 = false, is_nasdaq = false');  // reset all flags in case some securities are no longer in the universe
+
+        for (const security of universe) {
+            await saveSecurity(client, security);       // add those flags back for the securities that are still in the universe and update the other fields in case they changed
+        }
+    });
+
+    const [counts] = await query<{ total: string; sp500: string; dow30: string; nasdaq: string }>(
+        `SELECT COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE is_sp500) AS sp500,
+                COUNT(*) FILTER (WHERE is_dow30) AS dow30,
+                COUNT(*) FILTER (WHERE is_nasdaq) AS nasdaq
+         FROM securities`);
+    
+    console.log('');
+    console.log(`Imported ${universe.length} securities`);
+    
+    const savedSymbols = new Set(universe.map((security) => security.symbol));
+    const missingDow = DOW_30_SYMBOLS.filter((symbol) => !savedSymbols.has(symbol));
+    if (missingDow.length > 0) {
+        console.log(`Warning: some Dow 30 symbols were not found (they may have been replaced): ${missingDow.join(', ')}`);
+    }
 }
 
 try {
