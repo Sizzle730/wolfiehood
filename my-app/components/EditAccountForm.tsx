@@ -72,6 +72,19 @@ export default function EditAccountForm({ initialAccount, returnTo }: EditAccoun
             markTouched('avatar');
             clearServerError('avatar');
         }
+
+        function resetForm() {
+            setUsername(initialAccount.username);
+            setSharePortfolio(initialAccount.sharePortfolio);
+            setAvatar(null);
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            setTouched({});
+            setServerErrors({});
+            setFormMessage(null);
+            setPending(false);
+        }
     
         async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
             event.preventDefault();
@@ -83,6 +96,13 @@ export default function EditAccountForm({ initialAccount, returnTo }: EditAccoun
     
             const result = await saveAccount(input);
             if (result.ok) {
+                setPending(false);
+                setCurrentPassword('');
+                setNewPassword('');
+                setConfirmPassword('');
+                setTouched({});
+                setServerErrors({});
+                setFormMessage(null);
                 router.push(returnTo);
                 router.refresh();
                 return;
@@ -105,7 +125,7 @@ export default function EditAccountForm({ initialAccount, returnTo }: EditAccoun
 
                 <Field id='edit-email' label='Email (cannot be changed)' type="email" autoComplete="email" value={initialAccount.email} readOnly />
 
-                <Field id='edit-username' label='User name' type="text" autoComplete="nickname" value={initialAccount.username} error={errorFor('username')} 
+                <Field id='edit-username' label='User name' type="text" autoComplete="nickname" value={username} error={errorFor('username')} 
                     disabled={pending} onChange={(value) => { 
                         setUsername(value); 
                         clearServerError('username'); }} onBlur={() => markTouched('username')} />
@@ -133,8 +153,10 @@ export default function EditAccountForm({ initialAccount, returnTo }: EditAccoun
     
                 {formMessage !== null && <p className="text-sm text-red-400">{formMessage}</p>}
                 <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => 
-                        router.push(returnTo)} disabled={pending} className="rounded-md border border-gray-400 bg-white px-4 py-2 text-sm font-semibold hover:not-disabled:bg-gray-100 disabled:opacity-50">
+                    <button type="button" onClick={() => {
+                        resetForm();
+                        router.push(returnTo);
+                    }} disabled={pending} className="rounded-md border border-gray-400 bg-white px-4 py-2 text-sm font-semibold hover:not-disabled:bg-gray-100 disabled:opacity-50">
                         Cancel
                     </button>
                     <button type="submit" disabled={!canSubmit} className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:not-disabled:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50">
