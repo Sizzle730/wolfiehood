@@ -9,6 +9,7 @@
     "start": "next start",
     "migrate": "tsx scripts/migrate.ts",
     "import:universe": "tsx scripts/importUniverse.ts",
+    "import:fundamentals": "tsx scripts/importFundamentals.ts",
     "lint": "eslint",
     "test:e2e": "playwright test"
   },
