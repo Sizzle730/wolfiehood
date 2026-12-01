@@ -10,6 +10,7 @@ export interface StockSearchRow {
     close: string | null;
     dayChangePercent: number | null;
     volume: string | null;
+    securityType?: 'STOCK' | 'ETF' | null;
 };
 
 export interface StockSearchOptions {
