@@ -1,5 +1,4 @@
 import type { StockSearchOptions } from "@/lib/marketTypes";
-import { read, readv } from "fs";
 
 export class StockSearchInputError extends Error {}
 
