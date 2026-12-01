@@ -75,3 +75,21 @@ export function parseStockSearch(params: URLSearchParams): StockSearchOptions {
         pageSize
     };
 }
+
+export function marketSearchHref(options: StockSearchOptions): string {
+    const defaults: Record<string, string | number> = {
+        sort: 'symbol',
+        direction: 'asc',
+        page: 1,
+        pageSize: 25,
+    };
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(options)) {
+        if (value !== null && value !== defaults[name]) {
+            params.set(name, String(value));
+        }
+    }
+
+    const query = params.toString();
+    return query ? `/markets?${query}` : '/markets'
+}
