@@ -220,3 +220,21 @@ export async function searchStocks(options: StockSearchOptions): Promise<StockSe
 
     return { ...result, page, pageSize };
 }
+
+export async function readStockSectors(): Promise<string[]> {
+    const rows = await query<{ sector: string }>(`
+        SELECT DISTINCT sector
+        FROM securities
+        WHERE sector IS NOT NULL AND BTRIM(sector) <> ''
+        ORDER BY sector
+    `);
+    return rows.map(({ sector }) => sector);
+}
+
+export async function findStockIdentity(symbol: string) {
+    const [security] = await query<{ symbol: string; companyName: string }>(
+        'SELECT symbol, company_name AS "companyName" FROM securities WHERE symbol = $1',
+        [symbol],
+    );
+    return security ?? null;
+}
