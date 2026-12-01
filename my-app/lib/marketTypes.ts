@@ -1,4 +1,5 @@
 export type MarketIndex = 'SP500' | 'DOW30' | 'NASDAQ';
+export type StockSort = 'symbol' | 'name' | 'price' | 'dayChangePercent' | 'volume';
 
 export interface StockSearchRow {
     id: string;
@@ -10,6 +11,26 @@ export interface StockSearchRow {
     dayChangePercent: number | null;
     volume: string | null;
 };
+
+export interface StockSearchOptions {
+    q: string | null;
+    index: MarketIndex | null;
+    sector: string | null;
+    type: 'STOCK' | 'ETF' | null;
+    minPrice: number | null;
+    maxPrice: number | null;
+    sort: StockSort;
+    direction: 'asc' | 'desc';
+    page: number;
+    pageSize: number;
+}
+
+export interface StockSearchPage {
+    rows: StockSearchRow[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
 
 export interface MarketIndexSummary {
     index: MarketIndex;
