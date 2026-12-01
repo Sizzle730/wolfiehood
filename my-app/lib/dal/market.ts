@@ -35,6 +35,7 @@ function summarize(rows: OverviewRow[]) {
         dayChangePercent: count === 0 ? null : total / count,
         advancers,
         decliners,
+        comparedMembers: count,
     };
 }
 

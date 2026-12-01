@@ -16,6 +16,7 @@ export interface MarketIndexSummary {
     dayChangePercent: number | null;
     advancers: number;
     decliners: number;
+    comparedMembers: number
 }
 
 export interface MarketSectorSummary {
