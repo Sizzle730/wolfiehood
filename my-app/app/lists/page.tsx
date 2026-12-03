@@ -1,9 +1,45 @@
+import { findVisibleLists } from '@/lib/dal/lists';
+import { Metadata } from 'next';
+import { DEFAULT_LIST_QUERY, ListQueryToSearch, parseListQuery } from '@/lib/listRules';
+import { getViewer } from '@/lib/session';
 import React from 'react'
+import next from 'next';
+import ListsScreen from '@/components/ListsScreen';
 
-const ListsPage = () => {
-  return (
-    <div>ListsPage</div>
-  )
+export const metadata: Metadata = { title: 'Lists - Wolfiehood'};
+interface ListsPageProps {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default ListsPage
+export default async function ListsPage({searchParams}:ListsPageProps) {
+    const rawParams = await searchParams;
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(rawParams)) {
+        if (typeof value === 'string') {
+            params.set(name, value);
+        }
+    }
+
+    const parsed = parseListQuery(params);
+    let listQuery = DEFAULT_LIST_QUERY;
+    if (parsed.ok) {
+        listQuery = parsed.query;
+    }
+
+    const viewer = await getViewer();
+    const viewerId = viewer === null ? null : viewer.id;
+    const result = await findVisibleLists(viewerId, listQuery);
+
+    return (
+        <main className='px-4 py-6 text-gray-800'>
+            <div className='mx-auto w-full max-w-5xl'>
+                <ListsScreen
+                    key={ListQueryToSearch(listQuery)}
+                    appliedQuery={listQuery}
+                    listCards={result.rows}
+                    total={result.total}
+                    signedIn={viewer !== null} />
+            </div>
+        </main>
+    );
+}
