@@ -100,7 +100,7 @@ export async function findVisibleLists(viewerId: string | null, listQuery: ListQ
                         ORDER BY li.position_index 
                         LIMIT 3) AS preview_symbols,
                 (SELECT COUNT(*)::int FROM list_items li WHERE li.list_id = l.id) AS stock_count,
-                (SELECT COUNT(*)::int FROM list_likes ll WHERE Lll.list_id = l.id) AS like_count,
+                (SELECT COUNT(*)::int FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,
                 (SELECT COUNT(*)::int FROM comments c WHERE c.list_id = l.id) AS comment_count
                 FROM lists l
                 JOIN users u ON u.id = l.owner_id
