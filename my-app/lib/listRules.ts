@@ -90,12 +90,21 @@ export function parseListQuery(params: URLSearchParams): ParseResult {
         query.direction = direction;
     }
 
+    const scope = params.get('scope');
+    if (scope !== null) {
+        if (scope !== 'browse' && scope !== 'myDrafts') {
+            return { ok: false, message: 'scope must be browse or myDrafts'};
+        }
+        query.scope = scope;
+    }
+
     const page = params.get('page');
     if (page !== null) {
         const pageNumber = Number(page);
         if (!Number.isInteger(pageNumber) || pageNumber < 1) {
             return { ok: false, message: 'page must be an integer and at least 1'};
         }
+        query.page = pageNumber;
     }
 
     const pageSize = params.get('pageSize');
@@ -104,6 +113,7 @@ export function parseListQuery(params: URLSearchParams): ParseResult {
         if (!Number.isInteger(sizeNumber) || sizeNumber < 1 || sizeNumber > 100) {
             return { ok: false, message: 'pageSize must be an integer, at least 1, and less than or equal to 100'};
         }
+        query.pageSize = sizeNumber;
     }
     
     return { ok: true, query };
