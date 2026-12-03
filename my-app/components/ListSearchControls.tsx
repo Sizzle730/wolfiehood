@@ -25,7 +25,7 @@ export default function ListSearchControls({ filters, onChange, onSearch, onClea
                     className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none 
                     focus:border-red-700 focus:ring-1 focus:ring-red-800"/>
             
-            <input type="text" placeholder="Contains symbol" aria-label="Contains symbol" value={filters.owner}
+            <input type="text" placeholder="Contains symbol" aria-label="Contains symbol" value={filters.symbol}
                     onChange={(event) => onChange('symbol', event.target.value)}
                     className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none 
                     focus:border-red-700 focus:ring-1 focus:ring-red-800"/>
