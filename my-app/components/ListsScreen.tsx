@@ -102,7 +102,7 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
                     {signedIn && (
                         <button type="button" disabled={creating} onClick={handleCreate}
                         className="rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold text-white
-                                hover:not-disabled:bg-red-900 disabled:opacity-50">
+                                hover:not-disabled:bg-red-900 disabled:opacity-50 cursor-pointer">
                             {creating ? 'Creating...' : 'Create List'}
                         </button>
                     )}
