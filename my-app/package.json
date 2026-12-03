@@ -11,7 +11,8 @@
     "import:universe": "tsx scripts/importUniverse.ts",
     "import:fundamentals": "tsx scripts/importFundamentals.ts",
     "lint": "eslint",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "import:prices": "tsx scripts/importPrices.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

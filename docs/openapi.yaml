@@ -1862,6 +1862,10 @@ components:
           type: integer
           minimum: 0
           description: Members whose price fell.
+        comparedMembers:
+          type: integer
+          minimum: 0
+          description: Number of index members with a comparable close included in the average.
 
     MarketSectorSummary:
       type: object
