@@ -30,10 +30,10 @@ export default function ListSearchControls({ filters, onChange, onSearch, onClea
                     className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none 
                     focus:border-red-700 focus:ring-1 focus:ring-red-800"/>
     
-            <button type="submit" className="rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-900">
+            <button type="submit" className="rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-900 cursor-pointer">
                 Search
             </button>
-            <button type="submit" onClick={onClear} className="rounded-md broder border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-gray-100">
+            <button type="button" onClick={onClear} className="rounded-md broder border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-gray-100 cursor-pointer">
                 Clear
             </button>
         </form>
