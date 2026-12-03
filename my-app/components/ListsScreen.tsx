@@ -38,6 +38,7 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
             ...appliedQuery,
             owner: filters.owner.trim(),
             symbol: filters.symbol.trim().toUpperCase(),
+            scope: 'browse',
             page: 1,
         });
     }
@@ -56,8 +57,8 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
         });
     }
 
-    function handlePageChange() {
-
+    function handlePageChange(page: number) {
+        showQuery({ ...appliedQuery, page });
     }
 
     async function handleCreate() {
@@ -109,7 +110,8 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
             </div>
             <ListSearchControls filters={filters} onChange={handleFilterChange} onSearch={handleSearch} onClear={handleClear}/>
 
-            <ListCardGrid/>
+            <ListCardGrid listCards={listCards} total={total} page={appliedQuery.page} pageSize={appliedQuery.pageSize}
+            onPageChange={handlePageChange}/>
         </div>
     );
 }
