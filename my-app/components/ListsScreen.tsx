@@ -5,7 +5,7 @@ import { hasListFilters, ListCardSummary, ListQuery, ListQueryToSearch, SORT_OPT
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ListCardGrid from '@/components/ListCardGrid';
-import ListSearchControls from '@/components/ListSearchControls';
+import ListSearchControls, { ListFilters } from '@/components/ListSearchControls';
 
 interface ListsScreenProps {
     appliedQuery: ListQuery;
@@ -20,25 +20,40 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
 
     const [creating, setCreating] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [filters, setFilters] = useState<ListFilters>({
+        owner: appliedQuery.owner,
+        symbol: appliedQuery.symbol,
+    });
 
     function showQuery(nextQuery: ListQuery) {
         router.push(`/lists${ListQueryToSearch(nextQuery)}`);
     }
 
-    function handleFilterChange() {
-
+    function handleFilterChange(field: keyof ListFilters, value: string) {
+        setFilters((previous) => ({ ...previous, [field]: value }));
     }
 
     function handleSearch() {
-
+        showQuery({
+            ...appliedQuery,
+            owner: filters.owner.trim(),
+            symbol: filters.symbol.trim().toUpperCase(),
+            page: 1,
+        });
     }
 
     function handleClear() {
-
+        router.push('/lists');
     }
 
-    function handleSortChange() {
-
+    function handleSortChange(optionIndex: number) {
+        const option = SORT_OPTIONS[optionIndex];
+        showQuery({
+            ...appliedQuery,
+            sort: option.sort,
+            direction: option.direction,
+            page: 1,
+        });
     }
 
     function handlePageChange() {
@@ -46,7 +61,16 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
     }
 
     async function handleCreate() {
-
+        setCreating(true);
+        setErrorMessage(null);
+        const result = await createDraft();
+        setCreating(false);
+        if (!result.ok) {
+            setErrorMessage(result.message);
+            return;
+        }
+        router.push('/lists');  // go back to the lists page for now. change this when implemeting edit list modal
+        router.refresh();
     }
 
     let selectedSortIndex = 0;
@@ -68,13 +92,14 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
                 <h1 className="text-xl font-semibold">{heading}</h1>
                 <div className="flex items-center gap-2">
                     <label htmlFor="list-sort" className="text-sm">Sort</label>
-                    <select id="list-sort" value={selectedSortIndex} className="rounded-md border border-grey-300 bg-white px-2 py-1.5 text-sm">
+                    <select id="list-sort" value={selectedSortIndex} className="rounded-md border border-grey-300 bg-white px-2 py-1.5 text-sm"
+                            onChange={(event) => handleSortChange(Number(event.target.value))}>
                         {SORT_OPTIONS.map((option, index) => (
-                            <option>{option.label}</option>
+                            <option key={option.label} value={index}>{option.label}</option>
                         ))}
                     </select>
                     {signedIn && (
-                        <button type="button" disabled={creating}
+                        <button type="button" disabled={creating} onClick={handleCreate}
                         className="rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold text-white
                                 hover:not-disabled:bg-red-900 disabled:opacity-50">
                             {creating ? 'Creating...' : 'Create List'}
@@ -82,7 +107,7 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
                     )}
                 </div>
             </div>
-            <ListSearchControls/>
+            <ListSearchControls filters={filters} onChange={handleFilterChange} onSearch={handleSearch} onClear={handleClear}/>
 
             <ListCardGrid/>
         </div>
