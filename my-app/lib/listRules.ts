@@ -166,3 +166,61 @@ export function listTitle(publishedAt: string | null): string {
 export function formatDay(isoDateTime: string): string {
     return DAY_FORMAT.format(new Date(isoDateTime));
 }
+
+export type Rating = -2 | -1 | 0 | 1 | 2;
+
+export const RATING_LABELS: Record<Rating, string> = {
+    2: 'Strong Buy',
+    1: 'Buy',
+    0: 'Hold',
+    [-1]: 'Sell',
+    [-2]: 'Strong Sell',
+};
+
+export interface ListItemDetail {
+    securityId: string;
+    symbol: string;
+    companyName: string;
+    rating: Rating;
+    close: string | null;
+    dayChangePercent: string | null;
+    targetPrice: string | null;
+    note: string | null;
+    positionIndex: number;
+}
+
+export interface ListPermissions {
+    canEdit: boolean;
+    canDelete: boolean;
+    canCopy: boolean;
+    canLike: boolean;
+}
+
+export interface ListDetail extends ListCardSummary {
+    items: ListItemDetail[];
+    liked: boolean;
+    permissions: ListPermissions;
+}
+
+export interface LikeState {
+    liked: boolean;
+    likeCount: number;
+}
+
+export function formatPrice(amount: string | null): string {
+    if (amount === null) {
+        return '-';
+    }
+    return Number(amount).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+export function formatPercent(percent: number | null): string {
+    if (percent === null) {
+        return '-';
+    }
+    let sign = '';
+    if (percent > 0) {
+        sign = '+';
+    }
+    return `${sign}${percent.toFixed(2)}%`;
+}
