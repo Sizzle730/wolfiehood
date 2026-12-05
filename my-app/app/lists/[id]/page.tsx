@@ -29,8 +29,8 @@ export default async function ListPage({ params }: ListPageProps) {
     }
     
     return (
-        <main>
-            <div>
+        <main className='px-4 py-6 text-gray-800'>
+            <div className='mx-auto w-full max-w-5xl'>
                 <ListScreen key={list.id} list={list}/>
             </div>
         </main>

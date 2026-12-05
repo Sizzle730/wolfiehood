@@ -1,49 +1,64 @@
-import { formatPercent, formatPrice, ListCardSummary, ListItemDetail } from "@/lib/listRules";
+import { formatDay, formatPercent, formatPrice, ListCardSummary, ListItemDetail } from "@/lib/listRules";
 import OwnerBadge from "./OwnerBadge";
+import { ReactNode } from "react";
 
 interface ListDetailProps {
     title: string;
     owner: ListCardSummary['owner'];
     description: string | null;
     items: ListItemDetail[];
+    actions: ReactNode;
+    updatedAt: string;
 }
 
-export default function ListDetails({ title, owner, description, items }: ListDetailProps) {
+export default function ListDetails({ title, owner, description, items, actions, updatedAt }: ListDetailProps) {
     return (
-        <section className="flex flex-col gap-4 rounded-lg bg-white p-5 shadow-lg">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-xl font-semibold">{title}</h1>
-                <OwnerBadge username={owner.username} avatarUrl={owner.avatarUrl} />
-                {description !== null && description !== '' && (
-                    <p className="text-sm text-gray-700">{description}</p>
-                )}
-            </header>
-
-            {items.length === 0 ? (
-                <p className="text-sm text-gray-700">This list has no stocks yet.</p>
-            ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="sr-only">
-                            <tr>
-                                <th scope="col" className="py-2 pr-3">Symbol</th>
-                                <th scope="col" className="py-2 pr-3">Name</th>
-                                <th scope="col" className="py-2 pr-3">Rating</th>
-                                <th scope="col" className="py-2 pr-3 text-right">Price</th>
-                                <th scope="col" className="py-2 pr-3 text-right">Day</th>
-                                <th scope="col" className="py-2 pr-3 text-right">Target</th>
-                                <th scope="col" className="py-2">Note</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {items.map((item, index) => (
-                                <ListItemRow key={item.securityId} item={item} />
-                            ))}
-                        </tbody>
-                    </table>
+        <div className="flex flex-col gap-4">
+            <header className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <h1 className="text-xl font-semibold">{title}</h1>
+                    {actions}
                 </div>
-            )}
-        </section>
+
+                <div className="flex items-center gap-1 text-sm">
+                    <OwnerBadge username={owner.username} avatarUrl={owner.avatarUrl} />
+                    <span className="text-gray-700">· updated {formatDay(updatedAt)}</span>
+                </div>
+
+                {description !== null && description !== '' ? (
+                        <p className="text-sm text-gray-700">{description}</p>
+                    ) : (
+                        <p className="text-sm text-gray-700">No description yet.</p>
+                    )}
+            </header>
+            
+            <section className="rounded-lg bg-white px-4 py-2 shadow-lg">
+                {items.length === 0 ? (
+                    <p className="text-sm text-gray-700">This list has no stocks yet.</p>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead className="sr-only">
+                                <tr>
+                                    <th scope="col" className="py-2 pr-3">Symbol</th>
+                                    <th scope="col" className="py-2 pr-3">Name</th>
+                                    <th scope="col" className="py-2 pr-3">Rating</th>
+                                    <th scope="col" className="py-2 pr-3 text-right">Price</th>
+                                    <th scope="col" className="py-2 pr-3 text-right">Day</th>
+                                    <th scope="col" className="py-2 pr-3 text-right">Target</th>
+                                    <th scope="col" className="py-2">Note</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {items.map((item, index) => (
+                                    <ListItemRow key={item.securityId} item={item} />
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        </div>
     );
 }
 

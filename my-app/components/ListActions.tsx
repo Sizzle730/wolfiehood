@@ -10,14 +10,14 @@ interface ListActionsProps {
     onDelete: () => void;
 }
 
-const buttonClasses = `rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold hover:not-disabled:bg-gray-100 disabled:opacity-50`;
+const buttonClasses = `rounded-md border border-gray-300 bg-white px-3 py-1.5 mx-1 text-sm font-semibold hover:not-disabled:bg-gray-100 disabled:opacity-50 cursor-pointer`;
 
 export default function ListActions({ permissions, liked, likeCount, pending, onLike, onCopy, onDelete }: ListActionsProps) {
     const likeWord = likeCount === 1 ? 'like' : 'likes';
 
     let likeButtonClasses = buttonClasses;
     if (liked) {
-        likeButtonClasses = `rounded-md border border-red-800 bg-red-800 px-3 py-1.5 text-sm text-white font-semibold hover:not-disabled:bg-red-900 disabled:opacity-50`
+        likeButtonClasses = `rounded-md border border-red-800 bg-red-800 px-2 py-1.5 text-sm text-white font-semibold hover:not-disabled:bg-red-900 disabled:opacity-50 cursor-pointer`
     }
 
     return (
@@ -37,7 +37,7 @@ export default function ListActions({ permissions, liked, likeCount, pending, on
             )}
             
             {permissions.canEdit && (
-                <button type="button" className={buttonClasses}> {// change this when working on edit modal
+                <button type="button" className={'rounded-md border border-gray-300 bg-red-800 px-3 py-1.5 mx-1 text-sm text-white font-semibold hover:not-disabled:bg-red-900 disabled:opacity-50 cursor-pointer'}> {// change this when working on edit modal
                     }
                     Edit
                 </button>
@@ -45,7 +45,7 @@ export default function ListActions({ permissions, liked, likeCount, pending, on
             
             {permissions.canDelete && (
                 <button type="button" onClick={onDelete} disabled={pending} 
-                className="rounded-md border border-red bg-white px-3 py-1.5 text-sm font-semibold text-red-800 hover:not-disabled:bg-gray-100 disabled:opacity-50">
+                className="rounded-md border border-red bg-white px-3 py-1.5 text-sm font-semibold text-red-800 hover:not-disabled:bg-gray-100 disabled:opacity-50 cursor-pointer">
                     Delete
                 </button>
             )}
