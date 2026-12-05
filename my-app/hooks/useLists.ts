@@ -17,7 +17,7 @@ export function useLists() {
     async function createDraft(): Promise<CreateDraftResult> {
         const fallbackMessage = 'Could not create the list. Please try again.';
         try {
-            const response = await fetch('api/lists', {
+            const response = await fetch('/api/lists', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({}),
@@ -39,7 +39,7 @@ export function useLists() {
     async function deleteList(listId: string): Promise<DeleteResult> {
         const fallbackMessage = 'Could not delete the list. Please try again.';
         try {
-            const response = await fetch(`api/lists/${listId}`, {
+            const response = await fetch(`/api/lists/${listId}`, {
                 method: 'DELETE'
             });
 
