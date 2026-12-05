@@ -1,6 +1,7 @@
 import 'server-only';
-import { query } from '@/db/db';
-import { hasListFilters, ListQuery, ListSearchPage, listTitle, ListCardSummary} from '../listRules';
+import { query, withTransaction } from '@/db/db';
+import { hasListFilters, ListQuery, ListSearchPage, listTitle, ListCardSummary, ListItemDetail, Rating, ListDetail, LikeState} from '../listRules';
+import { previousTradingSession } from './market';
 
 const SORT_COLUMNS: Record<ListQuery['sort'], string> = {
     date: 'sort_date',
@@ -138,4 +139,199 @@ export async function insertDraft(ownerId: string): Promise<{ id: string; update
         'INSERT INTO lists (owner_id) VALUES ($1) RETURNING id, updated_at',
         [ownerId]);
     return { id: row.id, updatedAt: row.updated_at.toISOString() };
+}
+
+export async function findListAccess(viewerId: string | null, listId: string): Promise<{ ownerId: string; isPublished: boolean } | null> {
+    const [row] = await query<{ owner_id: string; is_published: boolean }>(
+        `SELECT owner_id, (published_at IS NOT NULL) AS is_published
+            FROM lists
+            WHERE id = $1
+            AND (published_at IS NOT NULL OR owner_id = $2)`,
+            [listId, viewerId]
+    );
+    
+    if (!row) {
+        return null;
+    }
+    return { ownerId: row.owner_id, isPublished: row.is_published };
+}
+
+export interface ListItemRow {
+    security_id: string;
+    symbol: string;
+    company_name: string;
+    rating: number;
+    close: string | null;
+    day_change_percent: number | null;
+    target_price: string | null;
+    note: string | null;
+    position_index: number;
+}
+
+async function findListItems(listId: string): Promise<ListItemDetail[]> {
+    const rows = await query<ListItemRow>(
+        `SELECT li.security_id,
+                s.symbol,
+                s.company_name,
+                li.rating,
+                latest_close_price::text AS close,
+                ((latest.close_price - prior_bar.close_price) * 100 / prior_bar.close_price)::double precision
+                    AS day_change_percent,
+                li.target_price::text AS target_price,
+                li.note,
+                li.position_index
+            FROM list_items li
+            JOIN securities s ON s.id = li.security_id
+            LEFT JOIN LATERAL (
+                SELECT date, close_price
+                FROM daily_prices
+                WHERE security_id = s.id
+                ORDER BY date DESC
+                LIMIT 1
+                ) AS latest ON true
+                 LEFT JOIN LATERAL (${previousTradingSession}) AS previous ON true
+                 LEFT JOIN daily_prices prior_bar
+                    ON prior_bar.security_id = s.id AND prior_bar.date = previous.date
+                WHERE li.list_id = $1
+                ORDER BY li.position_index`,
+                [listId]
+    );
+
+    const items: ListItemDetail[] = []
+    for (const row of rows) {
+        items.push({
+            securityId: row.security_id,
+            symbol: row.symbol,
+            companyName: row.company_name,
+            rating: row.rating as Rating,
+            close: row.close,
+            dayChangePercent: row.day_change_percent,
+            targetPrice: row.target_price,
+            note: row.note,
+            positionIndex: row.position_index,
+        });
+    }
+    return items;
+}
+
+export async function findVisibileListById(viewerId: string | null, listId: string): Promise<ListDetail | null> {
+    const [row] = await query<ListCardRow>(
+        `SELECT l.id,
+                l.description,
+                l.published_at,
+                l.updated_at,
+                u.id AS owner_id,
+                u.username AS owner_name,
+                (u.avatar IS NOT NULL) AS owner_has_avatar,
+                ARRAY(SELECT s.symbol
+                        FROM list_items li
+                        JOIN securities s ON s.id = li.security_id
+                        WHERE li.list_id = l.id
+                        ORDER BY li.position_index 
+                        LIMIT 3) AS preview_symbols,
+                (SELECT COUNT(*)::int FROM list_items li WHERE li.list_id = l.id) AS stock_count,
+                (SELECT COUNT(*)::int FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,
+                (SELECT COUNT(*)::int FROM comments c WHERE c.list_id = l.id) AS comment_count
+                FROM lists l
+                JOIN users u ON u.id = l.owner_id
+                WHERE l.id = $1
+                AND (l.published_at IS NOT NULL OR l.owner_id = $2)`, 
+                [listId, viewerId]
+    );
+
+    if (!row) {
+        return null;
+    }
+
+    let publishedAt: string | null = null;
+    if (row.published_at !== null) {
+        publishedAt = row.published_at.toISOString();
+    }
+
+    let avatarUrl: string | null = null;
+    if (row.owner_has_avatar) {
+        avatarUrl = `/api/users/${row.owner_id}/avatar`;
+    }
+
+    const items = await findListItems(listId);
+
+    let liked = false;
+    if (viewerId !== null) {
+        const [likeRow] = await query<{ liked: boolean }>(
+            'SELECT EXISTS (SELECT 1 FROM list_likes WHERE list_id = $1 AND user_id = $2) AS liked',
+            [listId, viewerId]
+        );
+        liked = likeRow.liked;
+    }
+
+    const isSignedIn = viewerId !== null;
+    const isOwner = isSignedIn && viewerId === row.owner_id;
+    const isDraft = publishedAt === null;
+
+    return {
+        id: row.id,
+        title: listTitle(publishedAt),
+        owner: { id: row.owner_id, username: row.owner_name, avatarUrl },
+        description: row.description,
+        publishedAt,
+        updatedAt: row.updated_at.toISOString(),
+        previewSymbols: row.preview_symbols,
+        stockCount: row.stock_count,
+        likeCount: row.like_count,
+        commentCount: row.comment_count,
+        items,
+        liked,
+        permissions: {
+            canEdit: isOwner && isDraft,
+            canDelete: isOwner,
+            canCopy: isSignedIn,
+            canLike: isSignedIn,
+        },
+    }
+}
+
+export async function deleteList(listId: string): Promise<void> {
+    await query('DELETE FROM lists WHERE id = $1', [listId]);
+}
+
+export async function copyList(ownerId: string, sourceListId: string): Promise<string> {
+    return withTransaction(async (client) => {
+        const newList = await client.query<{ id: string }>(
+            `INSERT INTO lists (owner_id, description)
+            SELECT $1, description FROM lists WHERE id = $2
+            RETURNING id`,
+            [ownerId, sourceListId]
+        );
+        const newListId = newList.rows[0].id;
+
+        await client.query(
+            `INSERT INTO list_items (list_id, security_id, rating, target_price, note, position_index)
+            SELECT $1, security_id, rating, target_price, note, position_index
+                FROM list_items
+                WHERE list_id = $2`,
+                [newListId, sourceListId]
+        );
+        return newListId;
+    });
+}
+
+export async function setListLike(userId: string, listId: string, liked: boolean): Promise<LikeState> {
+    if (liked) {
+        await query(
+            'INSERT INTO list_likes (user_id, list_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+            [userId, listId]
+        );
+    }
+    else {
+        await query(
+            'DELETE FROM list_likes WHERE user_id = $1 AND list_id = $2',
+        [userId, listId])
+    }
+
+    const [countRow] = await query<{ like_count: number }>(
+        'SELECT COUNT(*)::int AS like_count FROM list_likes WHERE list_id = $1',
+        [listId]
+    );
+
+    return { liked, likeCount: countRow.like_count };
 }
