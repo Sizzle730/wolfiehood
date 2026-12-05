@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ListActions from "./ListActions";
 import ListDetails from "./ListDetails";
+import VerifyDeleteListModal from "./VerifyDeleteListModal";
 
 interface ListScreenProps {
     list: ListDetail
@@ -78,9 +79,14 @@ export default function ListScreen({ list }: ListScreenProps) {
                         onCopy={handleCopy}
                         onDelete={() => setDeleteModalOpen(true)} />
                 } />
-
-            {// change this when working on delete modal
+            {deleteModalOpen && (
+                <VerifyDeleteListModal
+                listTitle={list.title}
+                onConfirm={handleConfirmDelete}
+                onCancel={() => setDeleteModalOpen(false)}/>
+                )
             }
+            
         </div>
     )
 }
