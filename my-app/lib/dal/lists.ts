@@ -1,6 +1,6 @@
 import 'server-only';
 import { query, withTransaction } from '@/db/db';
-import { hasListFilters, ListQuery, ListSearchPage, listTitle, ListCardSummary, ListItemDetail, Rating, ListDetail, LikeState} from '../listRules';
+import { hasListFilters, ListQuery, ListSearchPage, listTitle, ListCardSummary, ListItemDetail, Rating, ListDetail, LikeState, DraftSnapshot} from '../listRules';
 import { previousTradingSession } from './market';
 
 const SORT_COLUMNS: Record<ListQuery['sort'], string> = {
@@ -334,4 +334,72 @@ export async function setListLike(userId: string, listId: string, liked: boolean
     );
 
     return { liked, likeCount: countRow.like_count };
+}
+
+export type DraftWriteResult = 'saved' | 'notFound' | 'notOwner' | 'published' | 'unknownStock';
+
+export async function writeDraft(ownerId: string, listId: string, snapshot: DraftSnapshot, publish: boolean): Promise<DraftWriteResult> {
+    return withTransaction(async (client) => {
+        const found = await client.query<{ owner_id: string; published_at: Date | null }>(
+            `SELECT owner_id, published_at
+                FROM lists
+                WHERE id = $1
+                    AND (published_at IS NOT NULL OR owner_id = $2)
+                FOR UPDATE`,
+                [listId, ownerId]
+        );
+
+        const list = found.rows[0];
+        if (!list) {
+            return 'notFound';
+        }
+        if (list.owner_id !== ownerId) {
+            return 'notOwner';
+        }
+        if (list.published_at !== null) {
+            return 'published';
+        }
+
+        const securityIds: string[] = [];
+        for (const item of snapshot.items) {
+            securityIds.push(item.securityId);
+        }
+
+        const existing = await client.query<{ count: number }>(
+            'SELECT COUNT(*)::int AS count FROM securities WHERE id = ANY($1::uuid[])',
+            [securityIds]
+        );
+        if (existing.rows[0].count !== securityIds.length) {
+            return 'unknownStock';
+        }
+
+        await client.query(
+            'UPDATE lists SET description = $1, updated_at = now() WHERE id = $2',
+            [snapshot.description, listId]
+        );
+
+        await client.query('DELETE FROM list_items WHERE list_id = $1', [listId]);
+
+        for (let index = 0; index < snapshot.items.length; index++) {
+            const item = snapshot.items[index];
+            await client.query(
+                `INSERT INTO list_items (list_id, security_id, rating, target_price, note, position_index)
+                VALUES ($1, $2, $3, $4, $5, $6)`,
+                [
+                    listId,
+                    item.securityId,
+                    item.rating,
+                    item.targetPrice,
+                    item.note,
+                    index,
+                ]
+            );
+        }
+
+        if (publish) {
+            await client.query('UPDATE lists SET published_at = now() WHERE id = $1', [listId]);
+        }
+
+        return 'saved';
+    })
 }
