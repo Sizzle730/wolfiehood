@@ -174,7 +174,7 @@ async function findListItems(listId: string): Promise<ListItemDetail[]> {
                 s.symbol,
                 s.company_name,
                 li.rating,
-                latest_close_price::text AS close,
+                latest.close_price::text AS close,
                 ((latest.close_price - prior_bar.close_price) * 100 / prior_bar.close_price)::double precision
                     AS day_change_percent,
                 li.target_price::text AS target_price,
