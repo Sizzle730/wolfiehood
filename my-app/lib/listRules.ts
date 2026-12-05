@@ -224,3 +224,141 @@ export function formatPercent(percent: number | null): string {
     }
     return `${sign}${percent.toFixed(2)}%`;
 }
+
+export const RATING_CHOICES: Rating[] = [-2, -1, 0, 1, 2];
+
+export interface DraftItem {
+    securityId: string;
+    symbol: string;
+    companyName: string;
+    rating: Rating;
+    targetPrice: string;
+    note: string;
+}
+
+export interface DraftState {   // modal's copy
+    description: string;
+    items: DraftItem[];
+}
+
+export interface DraftSnapshot {    // request body
+    description: string | null;
+    items: {
+        securityId: string;
+        rating: Rating;
+        targetPrice: string | null;
+        note: string | null;
+    }[];
+}
+
+const TARGET_PRICE_PATTERN = /^(?=[0-9.]*[1-9])[0-9]+(?:\.[0-9]+)?$/;
+
+export function targetPriceProblem(targetPrice: string) {
+    const trimmed = targetPrice.trim();
+    if (trimmed === '') {
+        return null;
+    } 
+
+    if (!TARGET_PRICE_PATTERN.test(trimmed)) {
+        return 'Target must be a dollar amount above 0';
+    }
+    return null;
+}
+
+export function toDraftSnapshot(draft: DraftState): DraftSnapshot { // turns modal's copy into request body
+    const description = draft.description.trim();
+    const items: DraftSnapshot['items'] = [];
+
+    for (const item of draft.items) {
+        const targetPrice = item.targetPrice.trim();
+        const note = item.note.trim();
+        items.push({
+            securityId: item.securityId,
+            rating: item.rating,
+            targetPrice: targetPrice === '' ? null : targetPrice,
+            note: note === '' ? null : note,
+        });
+    }
+
+    return { description: description === '' ? null : description, items };
+}
+
+type SnapshotResult = { ok: true; snapshot: DraftSnapshot }
+                    | { ok: false; message: string };
+
+export function parseDraftSnapshot(body: unknown, mustHaveItems: boolean): SnapshotResult { // mustHaveItems for when a list is being published
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+        return { ok: false, message: 'The request body must be a JSON object '};
+    }
+
+    const record = body as Record<string, unknown>;
+
+    let description: string | null = null;
+
+    if (typeof record.description === 'string') {
+        description = record.description.trim() === '' ? null : record.description.trim();
+    }
+    else if (record.description !== null) {
+        return { ok: false, message: 'description must be text or null' };
+    }
+
+    if (!Array.isArray(record.items)) {
+        return { ok: false, message: 'items must be an array' };
+    }
+    if (mustHaveItems && record.items.length === 0) {
+        return { ok: false, message: 'A list with no stocks cannot be published.'};
+    }
+
+    const items: DraftSnapshot['items'] = [];
+    const seenSecurityIds = new Set<string>;
+
+    for (const entry of record.items) {
+        if (typeof entry !== 'object' || entry === null) {
+            return { ok: false, message: 'Each item must be an object'}
+        }
+        
+        const item = entry as Record<string, unknown>;
+        
+        if (typeof item.securityId !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.securityId))
+        {
+            return { ok: false, message: 'Each item needs a valid securityId.'};
+        }
+
+        if (seenSecurityIds.has(item.securityId)) {
+            return { ok: false, message: 'A stock may appear in a list only once.'};
+        }
+        seenSecurityIds.add(item.securityId);
+
+        if (!(RATING_CHOICES as unknown[]).includes(item.rating)) {
+            return { ok: false, message: 'Each rating must be -2, -1, 0, 1, or 2'};
+        }
+
+        let targetPrice: string | null = null;
+        if (typeof item.targetPrice === 'string' && item.targetPrice.trim() !== '') {
+            if (targetPriceProblem(item.targetPrice) !== null) {
+                return { ok: false, message: 'Each target price must be a dollar amount above 0' };
+            }
+            targetPrice = item.targetPrice.trim();
+        }
+        else if (item.targetPrice !== undefined && item.targetPrice !== null && item.targetPrice !== '') {
+            return { ok: false, message: 'TargetPrice must be text or null'};
+        }
+
+        let note: string | null = null;
+        if (typeof item.note === 'string' && item.note.trim() !== '') {
+            note = item.note.trim();
+        }
+        else if (item.note !== undefined && item.note !== null && item.note !== '') {
+            return { ok: false, message: 'Note must be text or null' };
+        }
+
+        items.push({ securityId: item.securityId,
+                     rating: item.rating as Rating,
+                     targetPrice,
+                     note
+        });
+    }
+
+    return { ok: true, snapshot: { description, items }};
+
+}
