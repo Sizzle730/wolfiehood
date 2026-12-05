@@ -183,7 +183,7 @@ export interface ListItemDetail {
     companyName: string;
     rating: Rating;
     close: string | null;
-    dayChangePercent: string | null;
+    dayChangePercent: number | null;
     targetPrice: string | null;
     note: string | null;
     positionIndex: number;
