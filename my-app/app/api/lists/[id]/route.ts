@@ -1,5 +1,6 @@
 import { deleteList, findListAccess, findVisibileListById } from "@/lib/dal/lists";
 import { UUID_PATTERN } from "@/lib/definitions";
+import { handleDraftWrite } from "@/lib/draftRequest";
 import { getViewer } from "@/lib/session";
 
 export async function GET(_request: Request, { params }: RouteContext<'/api/lists/[id]'>) {
@@ -52,4 +53,9 @@ export async function DELETE(_request: Request, { params }: RouteContext<'/api/l
         console.log('Could not delete the list: ', error);
         return Response.json({ message: 'The server could not delete the list.'}, { status: 500 });
     }
+}
+
+export async function PATCH(request: Request, { params }: RouteContext<'/api/lists/[id]'>) {
+    const { id } = await params;
+    return handleDraftWrite(request, id, false);
 }
