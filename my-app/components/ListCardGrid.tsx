@@ -1,6 +1,7 @@
 import { formatDay, ListCardSummary } from "@/lib/listRules";
 import { format } from "path";
 import Link from "next/link";
+import OwnerBadge from "./OwnerBadge";
 
 interface ListCardGridProps {
     listCards: ListCardSummary[];
@@ -75,25 +76,4 @@ function ListCard({ card }: { card: ListCardSummary }) {
             </p>
         </div>
     );
-}
-
-function OwnerBadge({ username, avatarUrl }: { username: string; avatarUrl: string | null }) {
-    let initials = '';
-    for (const word of username.trim().split(/\s+/).slice(0, 2)) {
-        initials += word.charAt(0).toUpperCase();
-    }
-
-    return (
-        <div className="flex items-center gap-2 text-sm">
-            {avatarUrl !== null ? (
-                <img src={avatarUrl} alt="" className="h-6 w-6 rounded-full object-cover"/>
-            ) : (
-                <span aria-hidden="true" 
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-700 text-xs font-semibold text-white">
-                    {initials}
-                </span>
-            )}
-            <span>{username}</span>
-        </div>
-    )
 }
