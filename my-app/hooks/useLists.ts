@@ -1,4 +1,4 @@
-import { LikeState, ListCardSummary } from "@/lib/listRules";
+import { DraftSnapshot, LikeState, ListCardSummary, ListDetail } from "@/lib/listRules";
 
 type CreateDraftResult = 
     | { ok: true; list: ListCardSummary }
@@ -11,6 +11,11 @@ type LikeResult =
 type DeleteResult =
     | { ok: true }
     | { ok: false; message: string };
+
+type SavedListResult = 
+    | { ok: true; list: ListDetail }
+    | { ok: false; message: string };
+
 
 export function useLists() {
     // POST /api/lists (empty body)
@@ -96,7 +101,37 @@ export function useLists() {
         }
     }
 
-    return { createDraft, deleteList, copyList, setLike };
+
+    async function sendDraft(url: string, method: string, snapshot: DraftSnapshot, fallbackMessage: string): Promise<SavedListResult> {
+        try {
+            const response = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(snapshot),
+            });
+            if (response.ok) {
+            const list = await response.json() as ListDetail;
+            return {ok: true, list };
+        }
+
+        return { ok: false, message: await errorMessage(response, fallbackMessage) };
+
+        } catch {
+            return { ok: false, message: fallbackMessage };
+        }
+    }
+
+    // PATCH /api/lists/{id}
+    async function saveDraft(listId: string, snapshot: DraftSnapshot): Promise<SavedListResult> {
+        return sendDraft(`/api/lists/${listId}`, 'PATCH', snapshot, 'Could not save the draft. Please try again.');
+    }
+
+    // POST /api/lists/{id}/publish
+    async function publishList(listId: string, snapshot: DraftSnapshot): Promise<SavedListResult> {
+        return sendDraft(`/api/lists/${listId}/publish`, 'POST', snapshot, 'Could not publish the list. Please try again.');
+    }
+
+    return { createDraft, deleteList, copyList, setLike, saveDraft, publishList };
 }
 
 async function errorMessage(response: Response, fallbackMessage: string): Promise<string> {
