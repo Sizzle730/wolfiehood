@@ -48,7 +48,7 @@ export function MarketsHeading({ asOf = null }: { asOf?: string | null }) {
     );
 }
 
-function Change({ value }: { value: number | null }) {
+export function Change({ value }: { value: number | null }) {
     if (value === null) {
         return (
             <span className="text-gray-500">
@@ -70,7 +70,7 @@ function Change({ value }: { value: number | null }) {
     );
 }
 
-function formatClose(close: string | null) {
+export function formatClose(close: string | null) {
     if (close === null) return '—';
 
     const amount = Number(close);

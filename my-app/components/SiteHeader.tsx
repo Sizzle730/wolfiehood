@@ -61,7 +61,7 @@ function PrimaryNav() {
             className="order-last flex w-full flex-wrap gap-1 sm:order-0 sm:w-auto"
         >
             {pages.map(({ href, label }) => {
-                const active = pathname === href || pathname.startsWith(`${href}/`) || (href === '/markets' && pathname.startsWith('/stocks/'));
+                const active = pathname === href || pathname.startsWith(`${href}/`) || (href === '/markets' && (pathname.startsWith('/stock/') || pathname.startsWith('/stocks/')));
                 return (
                     <Link
                         key={href}

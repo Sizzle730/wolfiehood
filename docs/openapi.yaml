@@ -1801,6 +1801,10 @@ components:
           type: string
           nullable: true
           example: '8243500'
+        securityType:
+          type: string
+          nullable: true
+          enum: [STOCK, ETF, null]
     
     MarketIndex:
       type: string
