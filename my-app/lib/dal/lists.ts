@@ -70,7 +70,7 @@ export async function findVisibleLists(viewerId: string | null, listQuery: ListQ
             );
         }
     }
-    const whereClause = conditions.join(' AND ');
+    const whereClause = conditions.map((condition) => `(${condition})`).join(' AND ');
 
     const [countRow] = await query<{ total: number }>(
         `SELECT COUNT(*)::int AS total
