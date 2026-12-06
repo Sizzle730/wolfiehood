@@ -231,14 +231,6 @@ export async function readStockSectors(): Promise<string[]> {
     return rows.map(({ sector }) => sector);
 }
 
-export async function findStockIdentity(symbol: string) {
-    const [security] = await query<{ symbol: string; companyName: string }>(
-        'SELECT symbol, company_name AS "companyName" FROM securities WHERE symbol = $1',
-        [symbol],
-    );
-    return security ?? null;
-}
-
 export async function readStockDetail(symbol: string): Promise<StockDetail | null> {
     const normalizedSymbol = symbol.trim().toUpperCase();
     if (!normalizedSymbol || normalizedSymbol.includes('\0')) return null;

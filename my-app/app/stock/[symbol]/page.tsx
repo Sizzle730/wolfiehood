@@ -1,34 +1,35 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { findStockIdentity } from '@/lib/dal/market';
+import StockDetails from '@/components/StockDetails';
+import { readStockDetail } from '@/lib/dal/market';
+
+export const metadata: Metadata = { title: 'Stock Details - Wolfiehood '};
 
 type StockPageProps = { params: Promise<{ symbol: string }> };
+const pageClass = 'w-full flex-1 bg-[#f2efed] px-4 py-5 text-gray-900 sm:px-6';
 
 export default function StockPage({ params }: StockPageProps) {
     return (
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 text-gray-900">
-            <Suspense fallback={<p role="status">Loading security…</p>}>
-                <StockHeading params={params} />
-            </Suspense>
-        </main>
+        <Suspense fallback={
+            <main className={pageClass}>
+                <p role="status" className="mx-auto max-w-6xl">Loading security…</p>
+            </main>
+        }>
+            <StockContent params={params} />
+        </Suspense>
     );
 }
 
-async function StockHeading({ params }: StockPageProps) {
-    const { symbol } = await params;
-    if (symbol.includes('\0')) notFound();
 
-    const security = await findStockIdentity(symbol.toUpperCase());
-    if (!security) notFound();
+async function StockContent({ params }: StockPageProps) {
+    const { symbol } = await params;
+    const stock = await readStockDetail(symbol);
+    if (!stock) notFound();
 
     return (
-        <div className="space-y-2">
-            <Link href="/markets" className="text-sm font-semibold text-red-800 hover:underline">
-                Back to Markets
-            </Link>
-            <h1 className="text-2xl font-semibold">{security.symbol}</h1>
-            <p className="text-stone-600">{security.companyName}</p>
-        </div>
+        <main className={pageClass}>
+            <StockDetails stock={stock} />
+        </main>
     );
 }
