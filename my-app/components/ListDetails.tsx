@@ -1,4 +1,4 @@
-import { formatDay, formatPercent, formatPrice, ListCardSummary, ListItemDetail } from "@/lib/listRules";
+import { formatDay, formatPercent, formatPrice, ListCardSummary, ListItemDetail, RATING_LABELS } from "@/lib/listRules";
 import OwnerBadge from "./OwnerBadge";
 import { ReactNode } from "react";
 
@@ -38,7 +38,7 @@ export default function ListDetails({ title, owner, description, items, actions,
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="sr-only">
+                            <thead className="border-b border-gray-300 text-xs text-gray-600">
                                 <tr>
                                     <th scope="col" className="py-2 pr-3">Symbol</th>
                                     <th scope="col" className="py-2 pr-3">Name</th>
@@ -49,7 +49,7 @@ export default function ListDetails({ title, owner, description, items, actions,
                                     <th scope="col" className="py-2">Note</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-gray-300">
                                 {items.map((item, index) => (
                                     <ListItemRow key={item.securityId} item={item} />
                                 ))}
@@ -75,7 +75,7 @@ function ListItemRow({ item }: { item: ListItemDetail; }) {
         <tr>
             <td className="py-2 pr-3 font-semibold text-red-800">{item.symbol}</td>
             <td className="py-2 pr-3 text-gray-800">{item.companyName}</td>
-            <td className="py-2 pr-3 font-bold">{item.rating}</td>
+            <td className="py-2 pr-3 font-bold">{RATING_LABELS[item.rating]}</td>
             <td className="py-2 pr-3 text-right tabular-nums">{formatPrice(item.close)}</td>
             <td className={`py-2 pr-3 text-right tabular-nums ${changeColor}`}>{formatPercent(item.dayChangePercent)}</td>
             <td className="py-2 pr-3 text-right tabular-nums">{formatPrice(item.targetPrice)}</td>
