@@ -113,7 +113,7 @@ function parseSp500(text: string): Map<string, Sp500Member> {
     const symbolColumn = 0;
     const nameColumn = 1;
     const sectorColumn = 2;
-    const cikColumn = 7;
+    const cikColumn = 6;
 
     const members = new Map<string, Sp500Member>();
     for (let lineNumber = 1; lineNumber < lines.length; lineNumber++) {
