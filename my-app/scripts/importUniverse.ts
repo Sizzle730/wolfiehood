@@ -213,8 +213,8 @@ async function saveSecurity(client: PoolClient, security: UniverseSecurity) {
                 cik                 = COALESCE(EXCLUDED.cik, securities.cik),
                 is_nasdaq           = EXCLUDED.is_nasdaq,
                 is_sp500            = EXCLUDED.is_sp500,
-                is_dow30            = EXCLUDED.is_dow30
-                sub_industry        = COALESCE(EXCLUDED.sub_industry, securities.sub_industry),`,
+                is_dow30            = EXCLUDED.is_dow30,
+                sub_industry        = COALESCE(EXCLUDED.sub_industry, securities.sub_industry)`,
         [
             security.symbol,
             security.companyName,
@@ -225,6 +225,7 @@ async function saveSecurity(client: PoolClient, security: UniverseSecurity) {
             security.isNasdaq,
             security.isSp500,
             security.isDow30,
+            security.subIndustry
         ]
     );
 }
