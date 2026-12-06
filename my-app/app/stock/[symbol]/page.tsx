@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import StockDetails from '@/components/StockDetails';
 import { readStockDetail } from '@/lib/dal/market';
+import DiscussionPanel from '@/components/DiscussionPanel';
+import { findThread } from '@/lib/dal/discussions';
+import { getViewer } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Stock Details - Wolfiehood '};
 
@@ -30,6 +33,19 @@ async function StockContent({ params }: StockPageProps) {
     return (
         <main className={pageClass}>
             <StockDetails stock={stock} />
+            <div className="mx-auto mt-4 max-w-6xl">
+                <Suspense fallback={<p role="status">Loading comments…</p>}>
+                    <StockDiscussion securityId={stock.id} />
+                </Suspense>
+            </div>
         </main>
     );
+}
+
+async function StockDiscussion({ securityId }: { securityId: string }) {
+    const viewer = await getViewer();
+    const target = { kind: 'stock', id: securityId } as const;
+    const initialThread = await findThread(viewer?.id ?? null, target, 'newest');
+
+    return <DiscussionPanel key={securityId} target={target} initialThread={initialThread} />;
 }
