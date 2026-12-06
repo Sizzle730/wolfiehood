@@ -44,9 +44,9 @@ function MetricGrid({ metrics, columns = 'grid-cols-2' }: { metrics: ReadonlyArr
 }
 
 export default function StockDetails({ stock }: { stock: StockDetail }) {
-    const { symbol, companyName, exchange, sector, indexMemberships, market, returns, fundamentals, ratingSummary } = stock;
+    const { symbol, companyName, exchange, sector, subIndustry, indexMemberships, market, returns, fundamentals, ratingSummary } = stock;
     const indexNames = indexMemberships.map((index) => indexLabels[index]).join(', ');
-    const marketContext = [exchange, sector, indexNames && `Indexes: ${indexNames}`].filter(Boolean).join(' · ');
+    const marketContext = [exchange, sector, subIndustry, indexNames && `Indexes: ${indexNames}`].filter(Boolean).join(' · ');
     const ratingRows = [
         [2, ratingSummary.strongBuy],
         [1, ratingSummary.buy],
