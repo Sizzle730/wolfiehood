@@ -1,21 +1,24 @@
 'use client';
 import { useLists } from "@/hooks/useLists";
-import { LikeState, ListDetail } from "@/lib/listRules";
+import { LikeState, ListDetail, toDraftState } from "@/lib/listRules";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ListActions from "./ListActions";
 import ListDetails from "./ListDetails";
 import VerifyDeleteListModal from "./VerifyDeleteListModal";
+import EditListModal from "./EditListModal";
 
 interface ListScreenProps {
-    list: ListDetail
+    list: ListDetail;
+    openEdit: boolean;
 }
 
-export default function ListScreen({ list }: ListScreenProps) {
+export default function ListScreen({ list, openEdit }: ListScreenProps) {
     const router = useRouter();
     const { setLike, copyList, deleteList } = useLists();
     const [likeState, setLikeState] = useState<LikeState>({ liked: list.liked, likeCount: list.likeCount });
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [editModalOpen, setEditModalOpen] = useState(openEdit && list.permissions.canEdit);
     const [pending, setPending] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -44,7 +47,7 @@ export default function ListScreen({ list }: ListScreenProps) {
             return;
         }
 
-        router.push(`/lists/${result.list.id}`);
+        router.push(`/lists/${result.list.id}?edit=1`);
     }
 
     async function handleConfirmDelete(): Promise<string | null> {
@@ -58,6 +61,18 @@ export default function ListScreen({ list }: ListScreenProps) {
         router.refresh();
         return null;
     }
+
+    function closeEditModal() {
+        setEditModalOpen(false);
+        router.replace(`/lists/${list.id}`);
+    }
+
+    function handleEditSaved() {
+        closeEditModal();
+        router.refresh();
+    }
+
+
     return (
         <div className="flex flex-col gap-4">
             
@@ -77,8 +92,20 @@ export default function ListScreen({ list }: ListScreenProps) {
                         pending={pending}
                         onLike={handleLike}
                         onCopy={handleCopy}
+                        onEdit={() => setEditModalOpen(true)}
                         onDelete={() => setDeleteModalOpen(true)} />
                 } />
+            
+            {editModalOpen && (
+                <EditListModal
+                    listId={list.id}
+                    initialDraft={toDraftState(list)}
+                    onClose={closeEditModal}
+                    onSaved={handleEditSaved}
+                    onPublished={handleEditSaved} />
+                )
+            }
+
             {deleteModalOpen && (
                 <VerifyDeleteListModal
                 listTitle={list.title}
@@ -88,5 +115,5 @@ export default function ListScreen({ list }: ListScreenProps) {
             }
             
         </div>
-    )
+    );
 }
