@@ -188,7 +188,7 @@ export async function searchStocks(options: StockSearchOptions): Promise<StockSe
             CROSS JOIN LATERAL (${previousTradingSession}) AS previous
         ),
         matching AS (
-            SELECT f.id, f.symbol, f.company_name, f.exchange, f.sector, f.sector_type,
+            SELECT f.id, f.symbol, f.company_name, f.exchange, f.sector, f.security_type,
                    f.close_price, f.volume, ((f.close_price - prior.close_price) * 100 / prior.close_price)::double precision AS day_change_percent
             FROM filtered AS f
             LEFT JOIN comparison_dates AS dates ON dates.latest_date = f.date
@@ -209,11 +209,11 @@ export async function searchStocks(options: StockSearchOptions): Promise<StockSe
                    'sector', sector,
                    'close', close_price::text,
                    'dayChangePercent', day_change_percent,
-                   'volume', volume::text
+                   'volume', volume::text,
                    'securityType', CASE UPPER(security_type)
                         WHEN 'STOCK' THEN 'STOCK'
                         WHEN 'ETF' THEN 'ETF'
-                    END,
+                    END
                ) ORDER BY ${order}), '[]'::jsonb) AS rows
         FROM requested_page
     `, [q, index, sector, type, minPrice, maxPrice, pageSize, page]);
