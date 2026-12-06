@@ -7,13 +7,16 @@ import ListActions from "./ListActions";
 import ListDetails from "./ListDetails";
 import VerifyDeleteListModal from "./VerifyDeleteListModal";
 import EditListModal from "./EditListModal";
+import { DiscussionComment } from "@/lib/discussionRules";
+import DiscussionPanel from "./DiscussionPanel";
 
 interface ListScreenProps {
     list: ListDetail;
     openEdit: boolean;
+    initialThread: DiscussionComment[];
 }
 
-export default function ListScreen({ list, openEdit }: ListScreenProps) {
+export default function ListScreen({ list, openEdit, initialThread }: ListScreenProps) {
     const router = useRouter();
     const { setLike, copyList, deleteList } = useLists();
     const [likeState, setLikeState] = useState<LikeState>({ liked: list.liked, likeCount: list.likeCount });
@@ -95,6 +98,8 @@ export default function ListScreen({ list, openEdit }: ListScreenProps) {
                         onEdit={() => setEditModalOpen(true)}
                         onDelete={() => setDeleteModalOpen(true)} />
                 } />
+            
+            <DiscussionPanel target={{ kind: 'list', id: list.id }} initialThread={initialThread} />
             
             {editModalOpen && (
                 <EditListModal

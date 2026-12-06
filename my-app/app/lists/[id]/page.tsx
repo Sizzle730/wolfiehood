@@ -1,5 +1,6 @@
 import NotFound from '@/app/not-found';
 import ListScreen from '@/components/ListScreen';
+import { findThread } from '@/lib/dal/discussions';
 import { findVisibileListById } from '@/lib/dal/lists';
 import { UUID_PATTERN } from '@/lib/definitions';
 import { getViewer } from '@/lib/session';
@@ -44,8 +45,9 @@ async function ListContent({ params, searchParams }: ListPageProps) {
     }
 
     const { edit } = await searchParams;
+    const initialThread = await findThread(viewerId, { kind: 'list', id: list.id }, 'newest');
 
-    return <ListScreen key={list.id} list={list} openEdit={edit === '1'} />;
+    return <ListScreen key={list.id} list={list} openEdit={edit === '1'} initialThread={initialThread} />;
 }
 
 function ListSkeleton() {
