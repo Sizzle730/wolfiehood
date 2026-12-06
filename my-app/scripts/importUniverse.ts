@@ -28,6 +28,7 @@ interface UniverseSecurity {
     exchange: string;
     securityType: 'Stock' | 'ETF';
     sector: string | null;
+    subIndustry: string | null;
     cik: string | null;
     isNasdaq: boolean;
     isSp500: boolean;
@@ -37,6 +38,7 @@ interface UniverseSecurity {
 interface Sp500Member {
     companyName: string;
     sector: string;
+    subIndustry: string | null;
     cik: string;
 }
 
@@ -113,7 +115,8 @@ function parseSp500(text: string): Map<string, Sp500Member> {
     const symbolColumn = 0;
     const nameColumn = 1;
     const sectorColumn = 2;
-    const cikColumn = 7;
+    const subIndustryColumn = 3;
+    const cikColumn = 6;
 
     const members = new Map<string, Sp500Member>();
     for (let lineNumber = 1; lineNumber < lines.length; lineNumber++) {
@@ -125,6 +128,7 @@ function parseSp500(text: string): Map<string, Sp500Member> {
         members.set(fields[symbolColumn], {
             companyName: fields[nameColumn],
             sector: fields[sectorColumn],
+            subIndustry: fields[subIndustryColumn]?.trim() || null,
             cik: fields[cikColumn],
         });
     }
@@ -158,6 +162,7 @@ function buildUniverse(nasdaqText: string, otherText: string, sp500Text: Map<str
             exchange: 'NASDAQ',
             securityType: row['ETF'] === 'Y' ? 'ETF' : 'Stock',
             sector: member ? member.sector : null,
+            subIndustry: member?.subIndustry ?? null,
             cik: member ? member.cik : null,
             isNasdaq: true,
             isSp500,
@@ -184,6 +189,7 @@ function buildUniverse(nasdaqText: string, otherText: string, sp500Text: Map<str
             exchange: EXCHANGE_NAMES[row['Exchange']] ?? row['Exchange'],
             securityType: row['ETF'] === 'Y' ? 'ETF' : 'Stock',
             sector: member ? member.sector : null,
+            subIndustry: member?.subIndustry ?? null,
             cik: member ? member.cik : null,
             isNasdaq: false,
             isSp500,
@@ -197,8 +203,8 @@ function buildUniverse(nasdaqText: string, otherText: string, sp500Text: Map<str
 async function saveSecurity(client: PoolClient, security: UniverseSecurity) {
     await client.query(
         `INSERT INTO securities
-            (symbol, company_name, exchange, security_type, sector, cik, is_nasdaq, is_sp500, is_dow30)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            (symbol, company_name, exchange, security_type, sector, cik, is_nasdaq, is_sp500, is_dow30, sub_industry)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
             ON CONFLICT (symbol) DO UPDATE SET
                 company_name        = EXCLUDED.company_name,
                 exchange            = EXCLUDED.exchange,
@@ -207,7 +213,8 @@ async function saveSecurity(client: PoolClient, security: UniverseSecurity) {
                 cik                 = COALESCE(EXCLUDED.cik, securities.cik),
                 is_nasdaq           = EXCLUDED.is_nasdaq,
                 is_sp500            = EXCLUDED.is_sp500,
-                is_dow30            = EXCLUDED.is_dow30`,
+                is_dow30            = EXCLUDED.is_dow30,
+                sub_industry        = COALESCE(EXCLUDED.sub_industry, securities.sub_industry)`,
         [
             security.symbol,
             security.companyName,
@@ -218,6 +225,7 @@ async function saveSecurity(client: PoolClient, security: UniverseSecurity) {
             security.isNasdaq,
             security.isSp500,
             security.isDow30,
+            security.subIndustry
         ]
     );
 }

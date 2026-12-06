@@ -1681,6 +1681,10 @@ components:
         sector:
           type: string
           nullable: true
+        subIndustry:
+          type: string
+          nullable: true
+          description: GICS sub-industry
         indexMemberships:
           type: array
           items:

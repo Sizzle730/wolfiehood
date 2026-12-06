@@ -1,0 +1,1 @@
+ALTER TABLE securities ADD COLUMN sub_industry text;
