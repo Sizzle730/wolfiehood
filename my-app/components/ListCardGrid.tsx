@@ -64,9 +64,8 @@ function ListCard({ card }: { card: ListCardSummary }) {
                 </Link>
             </h2>
             <OwnerBadge username={card.owner.username} avatarUrl={card.owner.avatarUrl}/>
-            {card.description !== null && card.description !== '' && (
-                <p className="line-clamp-2 text-sm text-gray-700">{card.description}</p>
-            )}
+            
+            
             <p className="text-sm">{symbolsText}</p>
             <p className="text-xs text-gray-700">
                 {card.stockCount} {card.stockCount === 1 ? 'stock' : 'stocks'}
