@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { query } from '@/db/db';
-import type { MarketOverview, StockSearchRow, StockSearchOptions, StockSearchPage } from '@/lib/marketTypes';
+import type { MarketOverview, StockDetail, StockSearchOptions, StockSearchPage, StockSearchRow } from '@/lib/marketTypes';
 
 interface OverviewRow extends StockSearchRow {
     asOf: string;
@@ -237,4 +237,98 @@ export async function findStockIdentity(symbol: string) {
         [symbol],
     );
     return security ?? null;
+}
+
+export async function readStockDetail(symbol: string): Promise<StockDetail | null> {
+    const normalizedSymbol = symbol.trim().toUpperCase();
+    if (!normalizedSymbol || normalizedSymbol.includes('\0')) return null;
+
+    const [stock] = await query<StockDetail>(`
+        SELECT s.id, s.symbol, s.company_name AS "companyName", s.exchange, s.sector,
+            array_remove(ARRAY[
+                CASE WHEN s.is_sp500 THEN 'SP500' END,
+                CASE WHEN s.is_dow30 THEN 'DOW30' END,
+                CASE WHEN s.is_nasdaq THEN 'NASDAQ' END
+            ], NULL) AS "indexMemberships",
+            CASE WHEN latest.date IS NOT NULL THEN jsonb_build_object(
+                'asOf', latest.date::text,
+                'close', latest.close_price::text,
+                'dayChangePercent', ((latest.close_price - prior.close_price) * 100 / prior.close_price)::double precision,
+                'open', latest.open_price::text,
+                'dayHigh', latest.high_price::text,
+                'dayLow', latest.low_price::text,
+                'volume', latest.volume::text,
+                'averageVolume', recent.average_volume,
+                'fiftyTwoWeekHigh', range_stats.high,
+                'fiftyTwoWeekLow', range_stats.low,
+                'marketCap', CASE WHEN s.shares_outstanding > 0 THEN (latest.close_price * s.shares_outstanding)::text END,
+                'peRatio', CASE WHEN s.eps > 0 THEN (latest.close_price / s.eps)::double precision END
+            ) END AS market,
+            period_returns.summary AS returns,
+            CASE WHEN s.fiscal_period_end IS NOT NULL OR s.fiscal_year IS NOT NULL
+                THEN jsonb_build_object(
+                    'fiscalYear', s.fiscal_year,
+                    'revenue', s.revenue::text,
+                    'netIncome', s.net_income::text,
+                    'eps', s.eps::text,
+                    'assets', s.total_assets::text,
+                    'liabilities', s.liabilities::text,
+                    'equity', s.equity::text
+                )
+            END AS fundamentals,
+            ratings.summary AS "ratingSummary"
+        FROM securities AS s
+        LEFT JOIN LATERAL (
+            SELECT date, open_price, high_price, low_price, close_price, volume
+            FROM daily_prices
+            WHERE security_id = s.id
+            ORDER BY date DESC
+            LIMIT 1
+        ) AS latest ON true
+        LEFT JOIN LATERAL (${previousTradingSession}) AS previous ON true
+        LEFT JOIN daily_prices AS prior ON prior.security_id = s.id AND prior.date = previous.date
+        CROSS JOIN LATERAL (
+            SELECT ROUND(AVG(volume))::text AS average_volume
+            FROM (
+                SELECT volume
+                FROM daily_prices
+                WHERE security_id = s.id
+                ORDER BY date DESC
+                LIMIT 30
+            ) AS recent_bars
+        ) AS recent
+        CROSS JOIN LATERAL (
+            SELECT MAX(high_price)::text AS high, MIN(low_price)::text AS low
+            FROM daily_prices
+            WHERE security_id = s.id AND date > latest.date - 364 AND date <= latest.date
+        ) AS range_stats
+        CROSS JOIN LATERAL (
+            SELECT jsonb_object_agg(period.name, ((latest.close_price - base.close_price) * 100 / base.close_price)::double precision) AS summary
+            FROM (VALUES ('oneWeek', INTERVAL '1 week'), ('oneMonth', INTERVAL '1 month'), ('threeMonths', INTERVAL '3 months'),
+                         ('sixMonths', INTERVAL '6 months'), ('oneYear', INTERVAL '1 year')) AS period(name, span)
+            LEFT JOIN LATERAL (
+                SELECT close_price
+                FROM daily_prices
+                WHERE security_id = s.id AND date <= (latest.date - period.span)::date
+                ORDER BY date DESC
+                LIMIT 1
+            ) AS base ON true
+        ) AS period_returns
+        CROSS JOIN LATERAL (
+            SELECT jsonb_build_object(
+                'strongBuy', COUNT(*) FILTER (WHERE item.rating = 2),
+                'buy', COUNT(*) FILTER (WHERE item.rating = 1),
+                'hold', COUNT(*) FILTER (WHERE item.rating = 0),
+                'sell', COUNT(*) FILTER (WHERE item.rating = -1),
+                'strongSell', COUNT(*) FILTER (WHERE item.rating = -2),
+                'averageTargetPrice', trim_scale(AVG(item.target_price))::text
+            ) AS summary
+            FROM list_items AS item
+            JOIN lists AS list ON list.id = item.list_id
+            WHERE item.security_id = s.id AND list.published_at IS NOT NULL
+        ) AS ratings
+        WHERE s.symbol = $1
+    `, [normalizedSymbol]);
+
+    return stock ?? null;
 }
