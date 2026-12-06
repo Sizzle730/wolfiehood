@@ -70,8 +70,7 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
             setErrorMessage(result.message);
             return;
         }
-        router.push('/lists');  // go back to the lists page for now. change this when implemeting edit list modal
-        router.refresh();
+        router.push(`/lists/${result.list.id}?edit=1`);
     }
 
     let selectedSortIndex = 0;
