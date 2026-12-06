@@ -10,9 +10,10 @@ export const metadata: Metadata = { title: 'List - Wolfiehood' };
 
 interface ListPageProps {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ edit?: string }>;
 }
 
-export default async function ListPage({ params }: ListPageProps) {
+export default async function ListPage({ params, searchParams }: ListPageProps) {
     const { id } = await params;
     if (!UUID_PATTERN.test(id)) {
         NotFound();
@@ -31,7 +32,7 @@ export default async function ListPage({ params }: ListPageProps) {
     return (
         <main className='px-4 py-6 text-gray-800'>
             <div className='mx-auto w-full max-w-5xl'>
-                <ListScreen key={list.id} list={list}/>
+                <ListScreen key={list.id} list={list} openEdit={(await searchParams).edit === '1'}/>
             </div>
         </main>
     )
