@@ -67,6 +67,15 @@ test.beforeEach(async () => {
             ('Published C', -2, NULL), ('Draft', 2, 1000)
         ) AS fixture(title, rating, target) ON fixture.title = l.title
         JOIN securities AS s ON s.symbol = 'DETAIL';
+
+        INSERT INTO comments (author_id, security_id, content)
+        SELECT u.id, s.id, fixture.content
+        FROM (VALUES
+            ('DETAIL', 'Watching the next earnings report.'),
+            ('SHORT', 'This belongs to a different stock.')
+        ) AS fixture(symbol, content)
+        JOIN securities AS s ON s.symbol = fixture.symbol
+        JOIN users AS u ON u.email = 'detail@example.test';
     `);
 });
 
@@ -135,6 +144,10 @@ test('a guest can research a stock from Markets and open its Lists results', asy
     const search = page.getByRole('region', { name: 'Find Stocks' });
     await search.getByRole('link', { name: 'DETAIL', exact: true }).click();
     await expect(page).toHaveURL('/stock/DETAIL');
+    await expect(page.getByRole('heading', { name: 'Comments (1)', exact: true })).toBeVisible();
+    await expect(page.getByText('Watching the next earnings report.')).toBeVisible();
+    await expect(page.getByText('This belongs to a different stock.')).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Add a comment' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'DETAIL', exact: true })).toBeVisible();
     await expect(page.getByText('NASDAQ · Technology · Semiconductors · Indexes: S&P 500, NASDAQ')).toBeVisible();
 
@@ -153,7 +166,7 @@ test('a guest can research a stock from Markets and open its Lists results', asy
     await expect(page.getByRole('textbox', { name: 'Contains symbol' })).toHaveValue('DETAIL');
 });
 
-test('a signed-in user can open the same Stock Screen', async ({ page }) => {
+test('a signed-in user can post a stock comment that survives reload', async ({ page }) => {
     const login = await page.request.post('/api/auth/login', { data: credentials });
     expect(login.status()).toBe(204);
 
@@ -161,6 +174,15 @@ test('a signed-in user can open the same Stock Screen', async ({ page }) => {
     await expect(page.getByLabel('Account menu for Detail Fixture', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'DETAIL', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Published list ratings' })).toBeVisible();
+
+    const content = 'I am following this stock.';
+    await page.getByRole('textbox', { name: 'Add a comment' }).fill(content);
+    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    await expect(page.getByText(content, { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Comments (2)', exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText(content, { exact: true })).toBeVisible();
 });
 
 test('missing data and unknown symbols render their expected states', async ({ page }) => {
