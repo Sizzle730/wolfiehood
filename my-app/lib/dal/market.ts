@@ -236,7 +236,7 @@ export async function readStockDetail(symbol: string): Promise<StockDetail | nul
     if (!normalizedSymbol || normalizedSymbol.includes('\0')) return null;
 
     const [stock] = await query<StockDetail>(`
-        SELECT s.id, s.symbol, s.company_name AS "companyName", s.exchange, s.sector,
+        SELECT s.id, s.symbol, s.company_name AS "companyName", s.exchange, s.sector, s.sub_industry AS "subIndustry",
             array_remove(ARRAY[
                 CASE WHEN s.is_sp500 THEN 'SP500' END,
                 CASE WHEN s.is_dow30 THEN 'DOW30' END,

@@ -39,6 +39,7 @@ export interface StockDetail {
     companyName: string;
     exchange: string | null;
     sector: string | null;
+    subIndustry: string | null;
     indexMemberships: MarketIndex[];
     market: {
         asOf: string;
