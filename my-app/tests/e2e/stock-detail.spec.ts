@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import bcrypt from 'bcrypt';
 import { closeDatabase, connectDatabase, query } from '../../db/db';
 
+const credentials = { email: 'detail@example.test', password: 'stock-fixture-password' };
 const resetFixtures = () => query('TRUNCATE users, securities, imported_dates CASCADE');
 
 test.beforeAll(() => {
@@ -9,14 +11,18 @@ test.beforeAll(() => {
 
 test.beforeEach(async () => {
     await resetFixtures();
+    await query(
+        'INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3)',
+        [credentials.email, 'Detail Fixture', await bcrypt.hash(credentials.password, 4)],
+    );
     await query(`
         INSERT INTO securities (
             symbol, company_name, exchange, sector, is_sp500, is_nasdaq,
             fiscal_year, revenue, net_income, eps, total_assets, liabilities, equity,
-            shares_outstanding
+            shares_outstanding, sub_industry
         ) VALUES (
             'DETAIL', 'Detail Fixture', 'NASDAQ', 'Technology', true, true,
-            2025, 2000, 500, 5, 2500, 1000, 1500, 1000
+            2025, 2000, 500, 5, 2500, 1000, 1500, 1000, 'Semiconductors'
         );
 
         INSERT INTO securities (symbol, company_name, security_type)
@@ -41,9 +47,6 @@ test.beforeEach(async () => {
 
         INSERT INTO imported_dates (date, row_count)
         VALUES ('2026-11-28', 0), ('2026-11-29', 0);
-
-        INSERT INTO users (email, username, password_hash)
-        VALUES ('detail@example.test', 'Detail Fixture', 'unused-in-guest-tests');
 
         WITH seeded_lists AS (
             INSERT INTO lists (owner_id, title, published_at)
@@ -85,6 +88,7 @@ test('returns prices, fundamentals, and only published ratings to guests', async
         companyName: 'Detail Fixture',
         exchange: 'NASDAQ',
         sector: 'Technology',
+        subIndustry: 'Semiconductors',
         indexMemberships: ['SP500', 'NASDAQ'],
         market: {
             asOf: '2026-11-30', close: '100', dayChangePercent: 25,
@@ -124,4 +128,48 @@ test('returns 404 for an unknown symbol', async ({ request }) => {
         expect(response.status()).toBe(404);
         expect(await response.json()).toEqual({ message: 'Stock not found.' });
     }
+});
+
+test('a guest can research a stock from Markets and open its Lists results', async ({ page }) => {
+    await page.goto('/markets?q=DETAIL');
+    const search = page.getByRole('region', { name: 'Find Stocks' });
+    await search.getByRole('link', { name: 'DETAIL', exact: true }).click();
+    await expect(page).toHaveURL('/stock/DETAIL');
+    await expect(page.getByRole('heading', { name: 'DETAIL', exact: true })).toBeVisible();
+    await expect(page.getByText('NASDAQ · Technology · Semiconductors · Indexes: S&P 500, NASDAQ')).toBeVisible();
+
+    const statistics = page.getByRole('region', { name: 'Statistics' });
+    const dayHigh = statistics.locator('dl > div').filter({ has: page.getByText('Day high', { exact: true }) });
+    await expect(dayHigh.getByText('$110.00', { exact: true })).toBeVisible();
+    await expect(statistics.locator('time')).toHaveAttribute('datetime', '2026-11-30');
+    await expect(page.getByRole('region', { name: 'Returns' }).getByText('+400.00%')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fundamentals (FY 2025)' })).toBeVisible();
+
+    const ratings = page.getByRole('region', { name: 'Published list ratings' });
+    await expect(ratings.getByText('3 published lists')).toBeVisible();
+    await expect(ratings.getByText('$130.00')).toBeVisible();
+    await ratings.getByRole('link', { name: 'View lists containing DETAIL' }).click();
+    await expect(page).toHaveURL('/lists?scope=browse&symbol=DETAIL');
+    await expect(page.getByRole('textbox', { name: 'Contains symbol' })).toHaveValue('DETAIL');
+});
+
+test('a signed-in user can open the same Stock Screen', async ({ page }) => {
+    const login = await page.request.post('/api/auth/login', { data: credentials });
+    expect(login.status()).toBe(204);
+
+    await page.goto('/stock/DETAIL');
+    await expect(page.getByLabel('Account menu for Detail Fixture', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'DETAIL', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Published list ratings' })).toBeVisible();
+});
+
+test('missing data and unknown symbols render their expected states', async ({ page }) => {
+    await page.goto('/stock/UNPRICED');
+    await expect(page.getByText('No closing prices are available.')).toBeVisible();
+    await expect(page.getByText('Annual fundamentals are unavailable.')).toBeVisible();
+    await expect(page.getByText('No published lists include UNPRICED yet.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Returns' }).getByText('Unavailable')).toHaveCount(5);
+
+    await page.goto('/stock/NO-SUCH-SYMBOL');
+    await expect(page.getByRole('heading', { name: /Page not found/ })).toBeVisible();
 });
