@@ -1,4 +1,4 @@
-import { deleteComment, findCommentAccess, updateCommentContent } from "@/lib/dal/discussions";
+import { deleteComment, findComment, findCommentAccess, updateCommentContent } from "@/lib/dal/discussions";
 import { UUID_PATTERN } from "@/lib/definitions";
 import { parseContent } from "@/lib/discussionRules";
 import { readJsonBody } from "@/lib/requestBody";
@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: RouteContext<'/api/com
         }
 
         await updateCommentContent(id, parsedContent.content);
-        const comment = await findCommentAccess(viewer.id, id);
+        const comment = await findComment(viewer.id, id);
         return Response.json(comment);
 
     } catch (error) {
