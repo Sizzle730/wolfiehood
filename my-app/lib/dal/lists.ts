@@ -428,7 +428,7 @@ export async function rankTrending(limit: number): Promise<TrendingRow[]> {
             ORDER BY l.owner_id, li.security_id, l.published_at DESC, l.id DESC
         ),
         scores AS (
-            SELECT security_id
+            SELECT security_id,
                 SUM(rating)::int AS score,
                 COUNT(*)::int AS investor_count,
                 COUNT(*) FILTER (WHERE rating > 0)::int AS bullish_count,
