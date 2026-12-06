@@ -7,5 +7,5 @@ CREATE TABLE comment_likes (
 CREATE TABLE reply_likes (
     user_id     uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     reply_id    uuid NOT NULL REFERENCES replies (id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id. reply_id)
+    PRIMARY KEY (user_id, reply_id)
 );
