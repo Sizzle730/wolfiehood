@@ -283,6 +283,22 @@ export function toDraftSnapshot(draft: DraftState): DraftSnapshot { // turns mod
     return { description: description === '' ? null : description, items };
 }
 
+export function toDraftState(list: ListDetail): DraftState {
+    const items: DraftItem[] = [];
+    
+    for (const item of list.items) {
+        items.push({
+            securityId: item.securityId,
+            symbol: item.symbol,
+            companyName: item.companyName,
+            rating: item.rating,
+            targetPrice: item.targetPrice ?? '',
+            note: item.note ?? '',
+        });
+    }
+    return { description: list.description ?? '', items };
+}
+
 type SnapshotResult = { ok: true; snapshot: DraftSnapshot }
                     | { ok: false; message: string };
 
