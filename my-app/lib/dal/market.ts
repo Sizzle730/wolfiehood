@@ -55,7 +55,7 @@ function byVolumeDescending(left: OverviewRow, right: OverviewRow): number {
     return leftVolume > rightVolume ? -1 : 1;
 }
 
-const previousTradingSession = `
+export const previousTradingSession = `
     SELECT prior.date
     FROM (
         SELECT date
