@@ -32,12 +32,12 @@ export default function ListCardGrid({ listCards, total, page, pageSize, onPageC
                 <span>{total} {total === 1 ? 'result' : 'results'}</span>
                 <div className="flex items-center gap-2">
                     <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 1} 
-                    className="rounded-md border border-gray-300 bg-white px-3 py-1 hover:not-disabled:bg-gray-100 disabled:opacity-50 cursor-pointer">
+                    className="rounded-md border border-gray-300 bg-white px-3 py-1 hover:not-disabled:bg-gray-100 disabled:opacity-50 hover:not-disabled:cursor-pointer">
                         Previous
                     </button>
                     <span>Page <strong>{page}</strong> of {pageCount}</span>
                     <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= pageCount}
-                        className="rounded-md border border-gray-300 bg-white px-3 py-1 hover:not-disabled:bg-gray-100 disabled:opacity-50 cursor-pointer">
+                        className="rounded-md border border-gray-300 bg-white px-3 py-1 hover:not-disabled:bg-gray-100 disabled:opacity-50 hover:not-disabled:cursor-pointer">
                         Next
                     </button>
                 </div>
