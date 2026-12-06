@@ -11,7 +11,7 @@ export async function handleDraftWrite(request: Request, listId: string, publish
     }
 
     const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
-    if (contentType !== 'applications/json') {
+    if (contentType !== 'application/json') {
         return Response.json({ message: 'Send the request as application/json' }, { status: 415 });
     }
 
