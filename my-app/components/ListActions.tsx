@@ -11,14 +11,14 @@ interface ListActionsProps {
     onDelete: () => void;
 }
 
-const buttonClasses = `rounded-md border border-gray-300 bg-white px-3 py-1.5 mx-1 text-sm font-semibold hover:not-disabled:bg-gray-100 disabled:opacity-50 cursor-pointer`;
+const buttonClasses = `rounded-md border border-gray-300 bg-white px-3 py-1.5 mx-1 text-sm font-semibold hover:not-disabled:bg-gray-100 disabled:opacity-50 hover:not-disabled:cursor-pointer`;
 
 export default function ListActions({ permissions, liked, likeCount, pending, onLike, onCopy, onEdit, onDelete }: ListActionsProps) {
     const likeWord = likeCount === 1 ? 'like' : 'likes';
 
     let likeButtonClasses = buttonClasses;
     if (liked) {
-        likeButtonClasses = `rounded-md border border-red-800 bg-red-800 px-2 py-1.5 text-sm text-white font-semibold hover:not-disabled:bg-red-900 disabled:opacity-50 cursor-pointer`
+        likeButtonClasses = `rounded-md border border-red-800 bg-red-800 px-2 py-1.5 text-sm text-white font-semibold hover:not-disabled:bg-red-900 disabled:opacity-50 hover:not-disabled:cursor-pointer`
     }
 
     return (
