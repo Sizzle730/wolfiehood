@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { withTransaction } from '@/db/db';
-import { lockAccount, persistFill, readTradeInputs } from '@/lib/dal/portfolio';
+import { lockAccount, resetPortfolio, persistFill, readTradeInputs } from '@/lib/dal/portfolio';
 import { MAX_TRADE_SHARES, type TradeFill, type TradeRequest } from '@/lib/tradingRules';
 
 type TradeRejection = 'session' | 'stock' | 'quote' | 'cash' | 'shares' | 'positionLimit';
@@ -24,4 +24,12 @@ export async function placeTrade(userId: string, trade: TradeRequest): Promise<T
         const fill = await persistFill(tx, userId, trade, inputs.price, inputs.heldShares);
         return { ok: true, fill };
     });
+}
+
+export async function startOver(userId: string): Promise<boolean> {
+    return withTransaction(async (tx) => {
+        if (!(await lockAccount(tx, userId))) return false;
+        await resetPortfolio(tx, userId);
+        return true;
+    })
 }
