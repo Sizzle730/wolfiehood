@@ -18,7 +18,7 @@ export interface ListQuery {
 export const DEFAULT_LIST_QUERY: ListQuery = {
     owner: '',
     symbol: '',
-    scope: 'myDrafts',
+    scope: 'browse',
     sort: 'date',
     direction: 'desc',
     page: 1,
