@@ -1,5 +1,6 @@
 import { UUID_PATTERN } from "./definitions";
 
+export const STARTING_CASH = 100_000;
 export const MAX_TRADE_SHARES = 2_147_483_647;
 export type TradeSide = 'BUY' | 'SELL';
 
