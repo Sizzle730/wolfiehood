@@ -1,4 +1,4 @@
-import NotFound from '@/app/not-found';
+import { notFound } from 'next/navigation';
 import ListScreen from '@/components/ListScreen';
 import { findThread } from '@/lib/dal/discussions';
 import { findVisibileListById } from '@/lib/dal/lists';
@@ -30,19 +30,12 @@ export default async function ListPage({ params, searchParams }: ListPageProps) 
 
 async function ListContent({ params, searchParams }: ListPageProps) {
     const { id } = await params;
-    if (!UUID_PATTERN.test(id)) {
-        NotFound();
-        return;
-    }
+    if (!UUID_PATTERN.test(id)) notFound();
 
     const viewer = await getViewer();
     const viewerId = viewer === null ? null : viewer.id;
     const list = await findVisibileListById(viewerId, id);
-    if (list === null)
-    {
-        NotFound();
-        return;
-    }
+    if (list === null) notFound();
 
     const { edit } = await searchParams;
     const initialThread = await findThread(viewerId, { kind: 'list', id: list.id }, 'newest');

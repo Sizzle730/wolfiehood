@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { readPortfolio } from "@/lib/dal/portfolio";
 import { parsePortfolioPaging } from "@/lib/portfolioPaging";
 import { getViewer } from "@/lib/session";
 
 export async function GET(request: Request) {
+    await connection();
     const headers = { 'Cache-Control': 'no-store' };
     try {
         const viewer = await getViewer();
