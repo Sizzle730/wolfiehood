@@ -2,7 +2,6 @@ import { readJsonBody } from "@/lib/requestBody";
 import { placeTrade } from "@/lib/services/portfolio";
 import { getViewer } from "@/lib/session";
 import { parseTradeRequest } from "@/lib/tradingRules";
-import { parse } from "path";
 
 const errorsLUT = {
     session: { status: 401, message: 'A valid signed-in session is required.' },

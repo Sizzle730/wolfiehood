@@ -1,7 +1,7 @@
 import 'server-only';
 
-import type { Pool, PoolClient } from 'pg';
-import type { TradeFill, TradeSide, TradeRequest } from '@/lib//tradingRules';
+import type { PoolClient } from 'pg';
+import type { TradeFill, TradeRequest } from '@/lib//tradingRules';
 
 interface TradeInputs {
     price: string | null;
