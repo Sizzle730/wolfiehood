@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import TradeModal, { tradeFillMessage, type TradeTarget } from "@/components/TradeModal";
+import TradeToast from "@/components/TradeToast";
 import { useViewer } from "@/components/ViewerProvider";
 
 export default function StockTradeAction({ target }: { target: TradeTarget }) {
@@ -15,7 +16,7 @@ export default function StockTradeAction({ target }: { target: TradeTarget }) {
             <button type="button" onClick={() => { setNotice(''); setOpen(true); }} className="rounded-md bg-red-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-900">
                 Trade
             </button>
-            {notice && <p role="status" className="text-sm font-medium text-green-800">{notice}</p>}
+            <TradeToast message={notice} onDismiss={() => setNotice('')} />
             {open && (
                 <TradeModal 
                     target={target}

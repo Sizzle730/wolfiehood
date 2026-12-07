@@ -1,5 +1,10 @@
+'use client';
+
 import Link from "next/link";
+import { useState } from "react";
 import { Change, formatClose } from "@/components/MarketOverview";
+import TradeModal, { tradeFillMessage, type TradeTarget } from "@/components/TradeModal";
+import TradeToast from "./TradeToast";
 import { portfolioHref } from "@/lib/portfolioPaging";
 import type { PortfolioPosition, PortfolioResponse, TradeHistoryPage } from "@/lib/portfolioTypes";
 import { STARTING_CASH } from "@/lib/tradingRules";
@@ -21,9 +26,13 @@ function StockLink({ symbol }: {symbol: string}) {
 }
 
 function PositionsTable({ positions }: { positions: PortfolioPosition[]}) {
+    const [target, setTarget] = useState<TradeTarget | null>(null);
+    const [notice, setNotice] = useState('');
+
     return (
         <section aria-labelledby="portfolio-positions" className={panel}>
             <h2 id="portfolio-positions" className="mb-3 text-sm font-semibold">Positions</h2>
+            <TradeToast message={notice} onDismiss={() => setNotice('')} />
             {positions.length ? (
                 <div className="overflow-x-auto">
                     <table aria-labelledby="portfolio-positions" className="w-full whitespace-nowrap text-sm">
@@ -33,6 +42,7 @@ function PositionsTable({ positions }: { positions: PortfolioPosition[]}) {
                                 {['Shares', 'Avg cost', 'Price', 'Day', 'Value', 'Gain'].map((label) => (
                                     <th key={label} scope="col" className={dataCell}>{label}</th>
                                 ))}
+                                <th scope="col" className={dataCell}><span className="sr-only">Action</span></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100">
@@ -45,6 +55,19 @@ function PositionsTable({ positions }: { positions: PortfolioPosition[]}) {
                                     <td className={dataCell}><Change value={position.dayChangePercent} /></td>
                                     <td className={dataCell}>{currency.format(Number(position.value))}</td>
                                     <td className={dataCell}><Change value={position.gainPercent} /></td>
+                                    <td className={dataCell}>
+                                        <button type="button" aria-label={`Sell ${position.symbol}`} className={pageButton}
+                                            onClick={() => {
+                                                setNotice('');
+                                                setTarget({
+                                                    securityId: position.securityId,
+                                                    symbol: position.symbol,
+                                                    close: position.close,
+                                                });
+                                            }}>
+                                            Sell
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -52,6 +75,14 @@ function PositionsTable({ positions }: { positions: PortfolioPosition[]}) {
                 </div>
             ) : (
                 <p className="text-sm text-stone-600">You don’t hold any stocks yet.</p>
+            )}
+            {target && (
+                <TradeModal target={target} initialSide="SELL" onDismiss={() => setTarget(null)}
+                    onFilled={(fill) => {
+                        setNotice(tradeFillMessage(target.symbol, fill));
+                        setTarget(null);
+                    }}
+                />
             )}
         </section>
     );
