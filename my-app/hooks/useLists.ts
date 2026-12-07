@@ -1,4 +1,4 @@
-import { DraftSnapshot, LikeState, ListCardSummary, ListDetail } from "@/lib/listRules";
+import { DraftSnapshot, LikeState, ListCardSummary, ListDetail, ListSearchPage, FirstListItemInput } from "@/lib/listRules";
 
 type CreateDraftResult = 
     | { ok: true; list: ListCardSummary }
@@ -19,13 +19,13 @@ type SavedListResult =
 
 export function useLists() {
     // POST /api/lists (empty body)
-    async function createDraft(): Promise<CreateDraftResult> {
+    async function createDraft(firstItem?: FirstListItemInput): Promise<CreateDraftResult> {
         const fallbackMessage = 'Could not create the list. Please try again.';
         try {
             const response = await fetch('/api/lists', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({}),
+                body: JSON.stringify(firstItem ? { firstItem } : {})
             });
 
             if (response.status === 201) {
@@ -102,7 +102,7 @@ export function useLists() {
     }
 
 
-    async function sendDraft(url: string, method: string, snapshot: DraftSnapshot, fallbackMessage: string): Promise<SavedListResult> {
+    async function sendDraft(url: string, method: string, snapshot: DraftSnapshot | FirstListItemInput, fallbackMessage: string): Promise<SavedListResult> {
         try {
             const response = await fetch(url, {
                 method,
@@ -131,7 +131,11 @@ export function useLists() {
         return sendDraft(`/api/lists/${listId}/publish`, 'POST', snapshot, 'Could not publish the list. Please try again.');
     }
 
-    return { createDraft, deleteList, copyList, setLike, saveDraft, publishList };
+    async function addStockToDraft(listId: string, item: FirstListItemInput): Promise<SavedListResult> {
+        return sendDraft(`/api/lists/${listId}/items`, 'POST', item, 'Could not add the stock to the draft.');
+    }
+
+    return { createDraft, deleteList, copyList, setLike, saveDraft, publishList, addStockToDraft };
 }
 
 async function errorMessage(response: Response, fallbackMessage: string): Promise<string> {
@@ -140,5 +144,22 @@ async function errorMessage(response: Response, fallbackMessage: string): Promis
         return body.message ?? fallbackMessage;
     } catch {
         return fallbackMessage;
+    }
+}
+
+export async function loadDraftChoices(signal: AbortSignal): Promise<{ ok: true; drafts: ListCardSummary[] } | { ok: false; message: string }> {
+    const fallback = 'Could not load your drafts.';
+    try {
+        const drafts: ListCardSummary[] = [];
+        for (let page = 1; ; page++) {
+            const response = await fetch(`/api/lists?scope=myDrafts&pageSize=100&page=${page}`, { signal, cache: 'no-store' });
+            if (!response.ok) return { ok: false, message: await errorMessage(response, fallback) };
+
+            const { rows, total } = await response.json() as ListSearchPage;
+            drafts.push(...rows);
+            if (rows.length === 0 || drafts.length >= total) return { ok: true, drafts };
+        }
+    } catch {
+        return { ok: false, message: fallback };
     }
 }

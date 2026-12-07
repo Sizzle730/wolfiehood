@@ -3,6 +3,8 @@ import { query, withTransaction } from '@/db/db';
 import { hasListFilters, ListQuery, ListSearchPage, listTitle, ListCardSummary, ListItemDetail, Rating, ListDetail, LikeState, DraftSnapshot} from '../listRules';
 import { previousTradingSession } from './market';
 import { TrendingRow } from '../trendingTypes';
+import type { PoolClient } from 'pg';
+import type { FirstListItemInput } from '../listRules';
 
 const SORT_COLUMNS: Record<ListQuery['sort'], string> = {
     date: 'sort_date',
@@ -135,11 +137,42 @@ export async function findVisibleLists(viewerId: string | null, listQuery: ListQ
     return { rows: cards, total: countRow.total, page: listQuery.page, pageSize: listQuery.pageSize };
 }
 
-export async function insertDraft(ownerId: string): Promise<{ id: string; updatedAt: string }> {
-    const [row] = await query<{ id: string; updated_at: Date }>(
-        'INSERT INTO lists (owner_id) VALUES ($1) RETURNING id, updated_at',
-        [ownerId]);
-    return { id: row.id, updatedAt: row.updated_at.toISOString() };
+async function readSecuritySymbol(client: PoolClient, securityId: string): Promise<string | null> {
+    const { rows: [security] } = await client.query<{ symbol: string }>(
+        'SELECT symbol FROM securities WHERE id = $1 FOR KEY SHARE',
+        [securityId],
+    );
+    return security?.symbol ?? null;
+}
+
+async function appendDraftItem(client: PoolClient, listId: string, item: FirstListItemInput): Promise<boolean> {
+    const result = await client.query(`
+        INSERT INTO list_items (list_id, security_id, rating, position_index)
+        SELECT $1::uuid, $2::uuid, $3::smallint, COALESCE(MAX(position_index) + 1, 0)
+        FROM list_items
+        WHERE list_id = $1
+        ON CONFLICT (list_id, security_id) DO NOTHING
+    `, [listId, item.securityId, item.rating]);
+    return result.rowCount === 1;
+}
+
+export async function insertDraft(ownerId: string, firstItem?: FirstListItemInput) {
+    return withTransaction(async (client) => {
+        const symbol = firstItem ? await readSecuritySymbol(client, firstItem.securityId) : null;
+        if (firstItem && symbol === null) return null;
+
+        const { rows: [row] } = await client.query<{ id: string; updated_at: Date }>(
+            'INSERT INTO lists (owner_id) VALUES ($1) RETURNING id, updated_at',
+            [ownerId],
+        );
+        if (firstItem) await appendDraftItem(client, row.id, firstItem);
+
+        return {
+            id: row.id,
+            updatedAt: row.updated_at.toISOString(),
+            previewSymbols: symbol === null ? [] : [symbol],
+        };
+    });
 }
 
 export async function findListAccess(viewerId: string | null, listId: string): Promise<{ ownerId: string; isPublished: boolean } | null> {
@@ -176,7 +209,7 @@ async function findListItems(listId: string): Promise<ListItemDetail[]> {
                 s.company_name,
                 li.rating,
                 latest.close_price::text AS close,
-                ((latest.close_price - prior_bar.close_price) * 100 / prior_bar.close_price)::double precision
+                ((latest.close_price - prior_bar.close_price) * 100 / NULLIF(prior_bar.close_price, 0))::double precision
                     AS day_change_percent,
                 li.target_price::text AS target_price,
                 li.note,
@@ -339,18 +372,33 @@ export async function setListLike(userId: string, listId: string, liked: boolean
 
 export type DraftWriteResult = 'saved' | 'notFound' | 'notOwner' | 'published' | 'unknownStock';
 
+async function lockVisibleList(client: PoolClient, ownerId: string, listId: string) {
+    const { rows: [list] } = await client.query<{ owner_id: string; published_at: Date | null }>(
+        `SELECT owner_id, published_at
+         FROM lists
+         WHERE id = $1 AND (published_at IS NOT NULL OR owner_id = $2)
+         FOR UPDATE`,
+        [listId, ownerId]
+    );
+    return list ?? null;
+}
+
+export async function addStockToDraft(ownerId: string, listId: string, item: FirstListItemInput): Promise<DraftWriteResult | 'duplicate'> {
+    return withTransaction(async (client) => {
+        const list = await lockVisibleList(client, ownerId, listId);
+        if (!list) return 'notFound';
+        if (list.owner_id !== ownerId) return 'notOwner';
+        if (list.published_at !== null) return 'published';
+        if (await readSecuritySymbol(client, item.securityId) === null) return 'unknownStock';
+        if (!(await appendDraftItem(client, listId, item))) return 'duplicate';
+        await client.query('UPDATE lists SET updated_at = clock_timestamp() WHERE id = $1', [listId]);
+        return 'saved';
+    });
+}
+
 export async function writeDraft(ownerId: string, listId: string, snapshot: DraftSnapshot, publish: boolean): Promise<DraftWriteResult> {
     return withTransaction(async (client) => {
-        const found = await client.query<{ owner_id: string; published_at: Date | null }>(
-            `SELECT owner_id, published_at
-                FROM lists
-                WHERE id = $1
-                    AND (published_at IS NOT NULL OR owner_id = $2)
-                FOR UPDATE`,
-                [listId, ownerId]
-        );
-
-        const list = found.rows[0];
+        const list = await lockVisibleList(client, ownerId, listId);
         if (!list) {
             return 'notFound';
         }

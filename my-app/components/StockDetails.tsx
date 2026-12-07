@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Change, formatClose } from "@/components/MarketOverview";
 import StockTradeAction from '@/components/StockTradeAction';
+import AddToListButton from "@/components//AddToListButton";
 import { RATING_LABELS } from "@/lib/listRules";
 import type { MarketIndex, StockDetail } from "@/lib/marketTypes";
 
@@ -80,6 +81,7 @@ export default function StockDetails({ stock }: { stock: StockDetail }) {
                         </div>
                     )}
                     <StockTradeAction key={stock.id} target={{ securityId: stock.id, symbol, companyName, close: market?.close ?? null }} />
+                    <AddToListButton key={`list-${stock.id}`} securityId={stock.id} symbol={symbol} />
                 </div>
             </header>
             <div className="grid gap-4 md:grid-cols-2">
