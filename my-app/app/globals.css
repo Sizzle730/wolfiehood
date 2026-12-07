@@ -13,12 +13,12 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
-    --foreground: #00000;
+    --foreground: #000000;
   }
 }
 
 body {
-  background: var(--color-gray-300);
+  background: #f2efed;
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }

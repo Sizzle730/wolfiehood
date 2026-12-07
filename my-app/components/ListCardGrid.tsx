@@ -46,7 +46,7 @@ export default function ListCardGrid({ listCards, total, page, pageSize, onPageC
     );
 }
 
-function ListCard({ card }: { card: ListCardSummary }) {
+export function ListCard({ card }: { card: ListCardSummary }) {
     let symbolsText = card.previewSymbols.join(', ');
     const hiddenCount = card.stockCount - card.previewSymbols.length;
     if (hiddenCount > 0) {
