@@ -6,7 +6,6 @@ import PortfolioScreen from '@/components/PortfolioScreen';
 import { readPortfolio } from "@/lib/dal/portfolio";
 import { parsePortfolioPaging } from "@/lib/portfolioPaging";
 import { requireUser } from "@/lib/session";
-import { searchStocks } from "@/lib/dal/market";
 
 export const metadata: Metadata = { title: 'Portfolio - Wolfiehood' };
 export const instant = false;

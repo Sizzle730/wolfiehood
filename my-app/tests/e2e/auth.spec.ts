@@ -118,7 +118,7 @@ test('wrong passwords and unknown emails receive the same feedback', async ({ pa
 test('logout clears the session and Back cannot reopen Portfolio', async ({ page, context }) => {
     await page.goto('/login');
     await submitLogin(page, user.email, user.password);
-    await expect(page.getByText(`Signed in as ${user.username}.`)).toBeVisible();
+    await expect(page.getByLabel(`Account menu for ${user.username}`, { exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: 'Markets', exact: true }).click();
     await expect(page).toHaveURL('/markets');

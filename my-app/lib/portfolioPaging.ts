@@ -25,5 +25,5 @@ export function portfolioHref(page: number, pageSize: number): string {
     const params = new URLSearchParams();
     if (page !== 1) params.set('tradePage', String(page));
     if (pageSize !== DEFAULT_TRADE_PAGE_SIZE) params.set('tradePageSize', String(pageSize));
-    return params.size ? `/portfolio/${params}` : '/portfolio';
+    return params.size ? `/portfolio?${params}` : '/portfolio';
 }
