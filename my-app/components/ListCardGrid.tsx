@@ -64,8 +64,11 @@ export function ListCard({ card }: { card: ListCardSummary }) {
                 </Link>
             </h2>
             <OwnerBadge investorId={card.owner.id} username={card.owner.username} avatarUrl={card.owner.avatarUrl}/>
-            
-            
+            {card.description?.trim() && (
+                <p className="whitespace-pre-wrap break-words text-sm text-gray-700">
+                    {card.description}
+                </p>
+            )}
             <p className="text-sm">{symbolsText}</p>
             <p className="text-xs text-gray-700">
                 {card.stockCount} {card.stockCount === 1 ? 'stock' : 'stocks'}
