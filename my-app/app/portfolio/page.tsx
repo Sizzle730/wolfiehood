@@ -1,26 +1,53 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import PortfolioScreen from '@/components/PortfolioScreen';
+import { readPortfolio } from "@/lib/dal/portfolio";
+import { parsePortfolioPaging } from "@/lib/portfolioPaging";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: 'Portfolio - Wolfiehood' };
 export const instant = false;
 
-export default function PortfolioPage() {
+type PortfolioPageProps = {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default function PortfolioPage({ searchParams }: PortfolioPageProps) {
     return  (
-        <main className="mx-auto grid max-w-6xl gap-4 px-4 py-6 text-gray-900">
-            <h1 className="text-2xl font-bold">Portfolio</h1>
-            <Suspense fallback={<p>Loading portfolio…</p>}>
-                <PortfolioContent />
-            </Suspense>
+        <main className="w-full flex-1 bg-[#f2efed] px-4 py-5 text-gray-900 sm:px-6">
+            <div className="mx-auto max-w-6xl">
+                <Suspense fallback={<p role="status">Loading portfolio…</p>}>
+                    <PortfolioContent searchParams={searchParams} />
+                </Suspense>
+            </div>
         </main>
     );
 }
 
-async function PortfolioContent() {
+async function PortfolioContent({ searchParams }: PortfolioPageProps) {
     const viewer = await requireUser();
-    return (
-        <p className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            Signed in as {viewer.username}.
-        </p>
-    );
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(await searchParams)) {
+        for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+            params.append(name, item);
+        }
+    }
+
+    const paging = parsePortfolioPaging(params);
+    if (!paging) {
+        return (
+            <>
+                <h1 className="text-2xl font-semibold">My Portfolio</h1>
+                <p role="alert" className="mt-2 text-red-800">Invalid trade history paging parameters.</p>
+                <Link href="/portfolio" className="mt-2 inline-block text-red-800 underline">Reset trade history page</Link>
+            </>
+        );
+    }
+
+    const data = await readPortfolio(viewer.id, paging);
+    if (!data) redirect('/login');
+
+    return <PortfolioScreen data={data} />
 }
