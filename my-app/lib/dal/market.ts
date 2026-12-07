@@ -88,7 +88,7 @@ export async function readOverview(): Promise<MarketOverview> {
                s.is_sp500 AS "isSp500", s.is_dow30 AS "isDow30", s.is_nasdaq AS "isNasdaq",
                current_bar.date::text AS "asOf",
                current_bar.close_price::text AS close,
-               ((current_bar.close_price - prior_bar.close_price) * 100 / prior_bar.close_price)::double precision AS "dayChangePercent",
+               ((current_bar.close_price - prior_bar.close_price) * 100 / NULLIF(prior_bar.close_price, 0))::double precision AS "dayChangePercent",
                current_bar.volume::text AS volume
         FROM latest
         JOIN daily_prices AS current_bar ON current_bar.date = latest.date
@@ -189,7 +189,7 @@ export async function searchStocks(options: StockSearchOptions): Promise<StockSe
         ),
         matching AS (
             SELECT f.id, f.symbol, f.company_name, f.exchange, f.sector, f.security_type,
-                   f.close_price, f.volume, ((f.close_price - prior.close_price) * 100 / prior.close_price)::double precision AS day_change_percent
+                   f.close_price, f.volume, ((f.close_price - prior.close_price) * 100 / NULLIF(prior.close_price, 0))::double precision AS day_change_percent
             FROM filtered AS f
             LEFT JOIN comparison_dates AS dates ON dates.latest_date = f.date
             LEFT JOIN daily_prices AS prior ON prior.security_id = f.id AND prior.date = dates.previous_date
@@ -245,7 +245,7 @@ export async function readStockDetail(symbol: string): Promise<StockDetail | nul
             CASE WHEN latest.date IS NOT NULL THEN jsonb_build_object(
                 'asOf', latest.date::text,
                 'close', latest.close_price::text,
-                'dayChangePercent', ((latest.close_price - prior.close_price) * 100 / prior.close_price)::double precision,
+                'dayChangePercent', ((latest.close_price - prior.close_price) * 100 / NULLIF(prior.close_price, 0))::double precision,
                 'open', latest.open_price::text,
                 'dayHigh', latest.high_price::text,
                 'dayLow', latest.low_price::text,
@@ -295,7 +295,7 @@ export async function readStockDetail(symbol: string): Promise<StockDetail | nul
             WHERE security_id = s.id AND date > latest.date - 364 AND date <= latest.date
         ) AS range_stats
         CROSS JOIN LATERAL (
-            SELECT jsonb_object_agg(period.name, ((latest.close_price - base.close_price) * 100 / base.close_price)::double precision) AS summary
+            SELECT jsonb_object_agg(period.name, ((latest.close_price - base.close_price) * 100 / NULLIF(base.close_price, 0))::double precision) AS summary
             FROM (VALUES ('oneWeek', INTERVAL '1 week'), ('oneMonth', INTERVAL '1 month'), ('threeMonths', INTERVAL '3 months'),
                          ('sixMonths', INTERVAL '6 months'), ('oneYear', INTERVAL '1 year')) AS period(name, span)
             LEFT JOIN LATERAL (

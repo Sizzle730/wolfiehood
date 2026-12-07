@@ -497,7 +497,7 @@ export async function rankTrending(limit: number): Promise<TrendingRow[]> {
                ranked.bullish_count,
                ranked.bearish_count,
                latest.close_price::text AS close,
-               ((latest.close_price - prior_bar.close_price) * 100 / prior_bar.close_price)::double precision AS day_change_percent
+               ((latest.close_price - prior_bar.close_price) * 100 / NULLIF(prior_bar.close_price, 0))::double precision AS day_change_percent
         FROM ranked
         LEFT JOIN LATERAL (
             SELECT date, close_price
