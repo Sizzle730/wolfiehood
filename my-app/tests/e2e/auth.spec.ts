@@ -79,7 +79,7 @@ test('registration opens Login before starting a session', async ({ page }) => {
 
     await submitLogin(page, email, user.password);
     await expect(page).toHaveURL('/portfolio');
-    await expect(page.getByText('Signed in as New Trader.')).toBeVisible();
+    await expect(page.getByLabel('Account menu for New Trader', { exact: true })).toBeVisible();
 });
 
 test('login creates a session that survives a reload', async ({ page, context }) => {
@@ -87,7 +87,7 @@ test('login creates a session that survives a reload', async ({ page, context })
     await submitLogin(page, user.email.toUpperCase(), user.password);
     await expect(page).toHaveURL('/portfolio');
     await page.reload();
-    await expect(page.getByText(`Signed in as ${user.username}.`)).toBeVisible();
+    await expect(page.getByLabel(`Account menu for ${user.username}`, { exact: true })).toBeVisible();
 
     const cookie = (await context.cookies()).find(({ name }) => name === 'session');
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/' });
@@ -118,7 +118,7 @@ test('wrong passwords and unknown emails receive the same feedback', async ({ pa
 test('logout clears the session and Back cannot reopen Portfolio', async ({ page, context }) => {
     await page.goto('/login');
     await submitLogin(page, user.email, user.password);
-    await expect(page.getByText(`Signed in as ${user.username}.`)).toBeVisible();
+    await expect(page.getByLabel(`Account menu for ${user.username}`, { exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: 'Markets', exact: true }).click();
     await expect(page).toHaveURL('/markets');
