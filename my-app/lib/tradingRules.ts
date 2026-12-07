@@ -15,7 +15,7 @@ export interface TradeFill extends TradeRequest {
     tradedAt: string;
 }
 
-export function parseTradingRequest(body: unknown): TradeRequest | null {
+export function parseTradeRequest(body: unknown): TradeRequest | null {
     if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
     if (Object.keys(body).some((key) => !['securityId', 'side', 'shares'].includes(key))) return null;
 
