@@ -135,7 +135,7 @@ export function useLists() {
         return sendDraft(`/api/lists/${listId}/items`, 'POST', item, 'Could not add the stock to the draft.');
     }
 
-    return { createDraft, deleteList, copyList, setLike, saveDraft, publishList };
+    return { createDraft, deleteList, copyList, setLike, saveDraft, publishList, addStockToDraft };
 }
 
 async function errorMessage(response: Response, fallbackMessage: string): Promise<string> {
