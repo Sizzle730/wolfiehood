@@ -2,6 +2,7 @@ import 'server-only';
 import { query, withTransaction } from '@/db/db';
 import { hasListFilters, ListQuery, ListSearchPage, listTitle, ListCardSummary, ListItemDetail, Rating, ListDetail, LikeState, DraftSnapshot} from '../listRules';
 import { previousTradingSession } from './market';
+import { TrendingRow } from '../trendingTypes';
 
 const SORT_COLUMNS: Record<ListQuery['sort'], string> = {
     date: 'sort_date',
@@ -402,4 +403,81 @@ export async function writeDraft(ownerId: string, listId: string, snapshot: Draf
 
         return 'saved';
     })
+}
+
+interface TrendingQueryRow {
+    symbol: string;
+    score: number;
+    investor_count: number;
+    bullish_count: number;
+    bearish_count: number;
+    close: string | null;
+    day_change_percent: number | null;
+}
+
+export async function rankTrending(limit: number): Promise<TrendingRow[]> {
+    const rows = await query<TrendingQueryRow>(
+        `WITH opinions AS (
+            SELECT DISTINCT ON (l.owner_id, li.security_id)
+                l.owner_id,
+                li.security_id,
+                li.rating
+            FROM list_items li
+            JOIN lists l ON l.id = li.list_id
+            WHERE l.published_at IS NOT NULL
+            ORDER BY l.owner_id, li.security_id, l.published_at DESC, l.id DESC
+        ),
+        scores AS (
+            SELECT security_id,
+                SUM(rating)::int AS score,
+                COUNT(*)::int AS investor_count,
+                COUNT(*) FILTER (WHERE rating > 0)::int AS bullish_count,
+                COUNT(*) FILTER (WHERE rating < 0)::int AS bearish_count
+            FROM opinions
+            GROUP BY security_id
+        ),
+        ranked AS (
+            SELECT scores.*, s.symbol
+            FROM scores
+            JOIN securities s ON s.id = scores.security_id
+            ORDER BY scores.score DESC, s.symbol ASC
+            LIMIT $1
+        )
+        SELECT ranked.symbol,
+               ranked.score,
+               ranked.investor_count,
+               ranked.bullish_count,
+               ranked.bearish_count,
+               latest.close_price::text AS close,
+               ((latest.close_price - prior_bar.close_price) * 100 / prior_bar.close_price)::double precision AS day_change_percent
+        FROM ranked
+        LEFT JOIN LATERAL (
+            SELECT date, close_price
+            FROM daily_prices
+            WHERE security_id = ranked.security_id
+            ORDER BY date DESC
+            LIMIT 1)
+            AS latest ON true
+        LEFT JOIN LATERAL (${previousTradingSession}) AS previous ON true
+        LEFT JOIN daily_prices prior_bar
+            ON prior_bar.security_id = ranked.security_id AND prior_bar.date = previous.date
+        ORDER BY ranked.score DESC, ranked.symbol ASC`,
+        [limit]
+    );
+
+    const trending: TrendingRow[] = [];
+    for (let index = 0; index < rows.length; index++) {
+        const row = rows[index];
+        trending.push({
+            rank: index + 1,
+            symbol: row.symbol,
+            score: row.score,
+            investorCount: row.investor_count,
+            bullishCount: row.bullish_count,
+            bearishCount: row.bearish_count,
+            close: row.close,
+            dayChangePercent: row.day_change_percent,
+        });
+    }
+    return trending;
 }
