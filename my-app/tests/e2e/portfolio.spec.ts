@@ -179,3 +179,86 @@ test('buys from the Stock Screen and sells from Portfolio', async ({ page }) => 
     await expect(page.getByText('You don’t hold any stocks yet.')).toBeVisible();
     await expect(page.getByRole('table', { name: 'Trade history' }).getByRole('cell', { name: 'Sell' })).toBeVisible();
 });
+
+test('portfolio reset requires a signed-in session', async ({ request }) => {
+    expect((await request.post('/api/portfolio/reset')).status()).toBe(401);
+});
+
+test("portfolio reset clears only the caller's trading data", async ({ request }) => {
+    await signIn(request);
+    await seedTrades(request);
+
+    const otherId = '10000000-0000-4000-8000-000000000002';
+    await query(`
+        INSERT INTO users (id, email, username, password_hash, cash)
+        VALUES ($1, 'other-portfolio@example.test', 'Other Trader', 'unused', 99900)
+    `, [otherId]);
+    await query(
+        'INSERT INTO positions (user_id, security_id, shares, avg_cost) VALUES ($1, $2, 4, 25)',
+        [otherId, stockId],
+    );
+    await query(
+        "INSERT INTO trades (user_id, security_id, side, shares, price) VALUES ($1, $2, 'BUY', 4, 25)",
+        [otherId, stockId],
+    );
+    const [list] = await query<{ id: string }>(`
+        INSERT INTO lists (owner_id) SELECT id FROM users WHERE email = $1 RETURNING id
+    `, [account.email]);
+    await query(`
+        INSERT INTO comments (author_id, list_id, content)
+        SELECT id, $2, 'Keep this comment' FROM users WHERE email = $1
+    `, [account.email, list.id]);
+
+    const response = await request.post('/api/portfolio/reset');
+    expect(response.status()).toBe(204);
+    expect(await response.text()).toBe('');
+
+    const after = await request.get('/api/portfolio');
+    expect(after.status()).toBe(200);
+    expect(await after.json()).toEqual({
+        summary: { cash: '100000', holdingsValue: '0', equity: '100000', totalReturn: 0, asOf: '2026-11-27' },
+        positions: [],
+        tradePage: { rows: [], total: 0, page: 1, pageSize: 25 },
+    });
+
+    const [other] = await query(`
+        SELECT u.cash::text AS cash, p.shares, p.avg_cost::text AS "avgCost",
+               (SELECT COUNT(*)::int FROM trades WHERE user_id = u.id) AS "tradeCount"
+        FROM users AS u
+        JOIN positions AS p ON p.user_id = u.id AND p.security_id = $2
+        WHERE u.id = $1
+    `, [otherId, stockId]);
+    expect(other).toEqual({ cash: '99900', shares: 4, avgCost: '25', tradeCount: 1 });
+
+    const [kept] = await query(`
+        SELECT EXISTS (SELECT 1 FROM lists WHERE id = $1) AS list,
+               EXISTS (SELECT 1 FROM comments WHERE list_id = $1 AND content = 'Keep this comment') AS comment
+    `, [list.id]);
+    expect(kept).toEqual({ list: true, comment: true });
+});
+
+test('Start Over can be canceled and confirmed from Portfolio', async ({ page }) => {
+    await signIn(page.request);
+    await seedTrades(page.request);
+    const before = await (await page.request.get('/api/portfolio')).json();
+    await page.goto('/portfolio');
+
+    const startOver = page.getByRole('button', { name: 'Start Over', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Start over?' });
+    await startOver.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await (await page.request.get('/api/portfolio')).json()).toEqual(before);
+
+    await startOver.click();
+    await dialog.getByRole('button', { name: 'Confirm reset', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('You don’t hold any stocks yet.')).toBeVisible();
+    await expect(page.getByText('You haven’t placed any trades yet.')).toBeVisible();
+
+    const cash = page.getByRole('region', { name: 'Portfolio summary' }).locator('dl > div').filter({
+        has: page.getByText('Cash', { exact: true }),
+    });
+    await expect(cash.locator('dd')).toHaveText('$100,000.00');
+});

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Change, formatClose } from "@/components/MarketOverview";
 import TradeModal, { tradeFillMessage, type TradeTarget } from "@/components/TradeModal";
+import StartOverButton from '@/components/StartOverButton';
 import TradeToast from "./TradeToast";
 import { portfolioHref } from "@/lib/portfolioPaging";
 import type { PortfolioPosition, PortfolioResponse, TradeHistoryPage } from "@/lib/portfolioTypes";
@@ -150,13 +151,18 @@ export default function PortfolioScreen({ data }: { data: PortfolioResponse }) {
         <div className="space-y-4">
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h1 className="text-2xl font-semibold tracking-tight">My Portfolio</h1>
-                <p className="text-sm text-stone-600">
-                    {summary.asOf ? (
-                        <>Simulated money · Valued at the close on{' '}
-                            <time dateTime={summary.asOf}>{quoteDate.format(new Date(`${summary.asOf}T00:00:00Z`))}</time>
-                        </>
-                    ) : 'Simulated money · No closing prices imported yet.'}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <p className="text-sm text-stone-600">
+                        {summary.asOf ? (
+                            <>Simulated money · Valued at the close on{' '}
+                                <time dateTime={summary.asOf}>
+                                    {quoteDate.format(new Date(`${summary.asOf}T00:00:00Z`))}
+                                </time>
+                            </>
+                        ) : 'Simulated money · No closing prices imported yet.'}
+                    </p>
+                    <StartOverButton />
+                </div>
             </header>
 
             <section aria-label="Portfolio summary">
