@@ -127,3 +127,55 @@ test('portfolio screen shows valuation and lets the user page through trades', a
     await expect(history.getByRole('cell', { name: 'Buy', exact: true })).toBeVisible();
     await expect(page.getByText('Page 2 of 2')).toBeVisible();
 });
+
+test('buys from the Stock Screen and sells from Portfolio', async ({ page }) => {
+    await query(`
+        INSERT INTO daily_prices (security_id, date, open_price, high_price, low_price, close_price, volume)
+        VALUES ($1, '2026-11-27', 25, 25, 25, 25, 100)
+    `, [stockId]);
+
+    await page.goto('/stock/PORT');
+    await expect(page.getByRole('heading', { name: 'PORT', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Trade', exact: true })).toHaveCount(0);
+
+    await signIn(page.request);
+    await page.reload();
+    await page.getByRole('button', { name: 'Trade', exact: true }).click();
+
+    const modal = page.getByRole('dialog', { name: 'Trade PORT' });
+    const shares = modal.getByRole('spinbutton', { name: 'Shares' });
+    const placeOrder = modal.getByRole('button', { name: 'Place Order' });
+    await expect(modal.getByRole('button', { name: 'Buy', pressed: true })).toBeVisible();
+    await expect(placeOrder).toBeDisabled();
+    await shares.fill('10');
+    await expect(modal.getByText('$250.00', { exact: true })).toBeVisible();
+    await placeOrder.click();
+    await expect(page.getByText('Bought 10 shares of PORT at $25.00 per share.')).toBeVisible();
+    await expect(modal).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Portfolio', exact: true }).click();
+    await expect(page).toHaveURL('/portfolio');
+    const positions = page.getByRole('table', { name: 'Positions' });
+    await expect(positions.getByRole('cell', { name: '10', exact: true })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Trade history' }).getByRole('cell', { name: 'Buy' })).toBeVisible();
+
+    await positions.getByRole('button', { name: 'Sell PORT' }).click();
+    await expect(modal.getByRole('button', { name: 'Sell', pressed: true })).toBeVisible();
+    await shares.fill('11');
+    await placeOrder.click();
+    await expect(modal.getByRole('alert')).toHaveText('You do not own enough shares.');
+
+    const unchanged = await page.request.get('/api/portfolio');
+    expect(unchanged.status()).toBe(200);
+    expect(await unchanged.json()).toMatchObject({
+        summary: { cash: '99750' },
+        positions: [{ securityId: stockId, shares: 10 }],
+        tradePage: { total: 1 },
+    });
+    await shares.fill('10');
+    await placeOrder.click();
+    await expect(modal).toHaveCount(0);
+    await expect(page.getByText('Sold 10 shares of PORT at $25.00 per share.')).toBeVisible();
+    await expect(page.getByText('You don’t hold any stocks yet.')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Trade history' }).getByRole('cell', { name: 'Sell' })).toBeVisible();
+});
