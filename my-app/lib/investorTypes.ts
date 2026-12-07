@@ -1,7 +1,5 @@
 import { ListCardSummary } from "./listRules";
 
-export const STARTING_CASH = 100000;
-
 export interface PublicHolding {
     symbol: string;
     shares: number;
