@@ -1,6 +1,7 @@
 import { findVisibleLists, insertDraft } from "@/lib/dal/lists";
-import { ListCardSummary, listTitle, parseListQuery } from "@/lib/listRules";
+import { ListCardSummary, listTitle, parseListQuery, parseFirstListItem } from "@/lib/listRules";
 import { getViewer } from "@/lib/session";
+import { readJsonBody } from '@/lib/requestBody';
 
 export async function GET(request: Request) {
     const parsed = parseListQuery(new URL(request.url).searchParams);
@@ -25,28 +26,24 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-    const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
-    if (contentType !== 'application/json') {
-        return Response.json({ message: 'Send the request as application/json.' }, { status: 415 });
-    }
-
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return Response.json({ message: 'The request body is not valid JSON '}, { status: 400 });
-    }
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-        return Response.json({ message: 'The request body must be a JSON object' }, {status: 400 });
-    }
-    
     try {
         const viewer = await getViewer();
-        if (!viewer) {
-            return Response.json({ message: 'You must be signed in'}, { status: 401 });
+        if (!viewer) return Response.json({ message: 'A valid signed-in session is required.' }, { status: 401 });
+
+        const read = await readJsonBody(request);
+        if (!read.ok) return read.response;
+
+        const body = read.body;
+        if (typeof body !== 'object' || body === null || Array.isArray(body) || Object.keys(body).some((key) => key !== 'firstItem')) {
+            return Response.json({ message: 'Supply an empty object or a firstItem.' }, { status: 400 });
         }
 
-        const draft = await insertDraft(viewer.id);
+        const input = (body as Record<string, unknown>).firstItem;
+        const firstItem = input === undefined ? undefined : parseFirstListItem(input);
+        if (firstItem === null) return Response.json({ message: 'Supply a valid stock and rating for firstItem.' }, { status: 400 });
+
+        const draft = await insertDraft(viewer.id, firstItem);
+        if (!draft) return Response.json({ message: 'The stock could not be found.' }, { status: 404 });
 
         const card: ListCardSummary = {
             id: draft.id,
@@ -55,14 +52,14 @@ export async function POST(request: Request) {
             description: null,
             publishedAt: null,
             updatedAt: draft.updatedAt,
-            previewSymbols: [],
-            stockCount: 0,
+            previewSymbols: draft.previewSymbols,
+            stockCount: draft.previewSymbols.length,
             likeCount: 0,
             commentCount: 0,
-        };
+        }
         return Response.json(card, { status: 201 });
     } catch (error) {
-        console.log('Could not create a draft: ', error);
-        return Response.json({ message: 'Could not create the list. Please try again.'}, {status: 500 });
+        console.error('Could not create a draft:', error);
+        return Response.json({ message: 'Could not create the list. Please try again.' }, { status: 500 });
     }
 }

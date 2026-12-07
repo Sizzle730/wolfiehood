@@ -1,3 +1,5 @@
+import { UUID_PATTERN } from "./definitions";
+
 export const LIST_SORTS = ['date', 'likes', 'comments', 'owner', 'stockCount'] as const;
 export type ListSort = (typeof LIST_SORTS)[number];
 export type SortDirection  = 'asc' | 'desc';
@@ -226,6 +228,22 @@ export function formatPercent(percent: number | null): string {
 }
 
 export const RATING_CHOICES: Rating[] = [-2, -1, 0, 1, 2];
+
+export interface FirstListItemInput {
+    securityId: string;
+    rating: Rating;
+}
+
+export function parseFirstListItem(body: unknown): FirstListItemInput | null {
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+    if (Object.keys(body).some((key) => key !== 'securityId' && key !== 'rating')) return null;
+
+    const { securityId, rating } = body as Record<string, unknown>;
+    if (typeof securityId !== 'string' || !UUID_PATTERN.test(securityId)) return null;
+
+    const validRating = RATING_CHOICES.find((choice) => choice === rating);
+    return validRating === undefined ? null : { securityId, rating: validRating };
+}
 
 export interface DraftItem {
     securityId: string;
