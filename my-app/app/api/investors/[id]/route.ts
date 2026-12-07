@@ -1,5 +1,6 @@
 import { readPublicProfile } from "@/lib/dal/investors";
 import { UUID_PATTERN } from "@/lib/definitions";
+import { getViewer } from "@/lib/session";
 
 export async function GET(_request: Request, { params }: RouteContext<'/api/investors/[id]'>) {
     const { id } = await params;
@@ -8,7 +9,9 @@ export async function GET(_request: Request, { params }: RouteContext<'/api/inve
     }
 
     try {
-        const profile = await readPublicProfile(id);
+        const viewer = await getViewer();
+        const viewerId = viewer === null ? null : viewer.id;
+        const profile = await readPublicProfile(id, viewerId);
         if (profile === null) {
             return Response.json({ message: 'The investor could not be found.' }, { status: 404 });
         }

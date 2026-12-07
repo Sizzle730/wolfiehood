@@ -32,8 +32,10 @@ export default function InvestorProfileHeader({ username, avatarUrl, totalReturn
 
             <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">{username}</h1>
-                {totalReturn !== null && (
+                {totalReturn !== null ? (
                     <TotalReturn amount={totalReturn * STARTING_CASH} />
+                ) : (
+                    <p className="text-sm text-gray-700">Private</p>
                 )}
             </div>
         </header>

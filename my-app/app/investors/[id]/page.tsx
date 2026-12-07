@@ -4,6 +4,7 @@ import PublicPortfolioPanel from "@/components/PublicPortfolioPanel";
 import PublishedListsGrid from "@/components/PublishedListGrid";
 import { readPublicProfile } from "@/lib/dal/investors";
 import { UUID_PATTERN } from "@/lib/definitions";
+import { getViewer } from "@/lib/session";
 import { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -32,7 +33,10 @@ async function InvestorContent({ params }: InvestorPageProps) {
         NotFound();
     }
 
-    const profile = await readPublicProfile(id);
+    const viewer = await getViewer();
+    const viewerId = viewer === null ? null : viewer.id;
+    const profile = await readPublicProfile(id, viewerId);
+    
     if (profile === null) {
         NotFound();
         return;

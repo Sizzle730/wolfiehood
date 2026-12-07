@@ -14,7 +14,7 @@ interface PublishedListRow {
     comment_count: number;
 }
 
-export async function readPublicProfile(investorId: string): Promise<PublicInvestorProfile | null> {
+export async function readPublicProfile(investorId: string, viewerId: string | null): Promise<PublicInvestorProfile | null> {
     const [user] = await query<{ id: string; username: string; has_avatar: boolean; share_portfolio: boolean }>(`
         SELECT id, username, (avatar IS NOT NULL) AS has_avatar, share_portfolio
         FROM users
@@ -75,7 +75,8 @@ export async function readPublicProfile(investorId: string): Promise<PublicInves
         publishedLists,
     };
 
-    if (user.share_portfolio) {
+    const isOwnProfile = viewerId !== null && viewerId === user.id;
+    if (user.share_portfolio || isOwnProfile) {
         const portfolio = await findPublicPortfolio(user.id);
         if (portfolio !== undefined) {
             profile.portfolio = portfolio;
