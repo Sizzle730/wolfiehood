@@ -1,9 +1,12 @@
+import Link from "next/link";
+
 interface OwnerBadgeProps {
+    investorId?: string;
     username: string;
     avatarUrl: string | null;
 }
 
-export default function OwnerBadge({ username, avatarUrl }: OwnerBadgeProps) {
+export default function OwnerBadge({ investorId, username, avatarUrl }: OwnerBadgeProps) {
     let initials = '';
     for (const word of username.trim().split(/\s+/).slice(0, 2)) {
         initials += word.charAt(0).toUpperCase();
@@ -19,7 +22,16 @@ export default function OwnerBadge({ username, avatarUrl }: OwnerBadgeProps) {
                     {initials}
                 </span>
             )}
-            <span>{username}</span>
+            {investorId ? (
+                <Link
+                    href={`/investors/${investorId}`}
+                    className="font-semibold text-red-800 underline-offset-4 hover:underline focus-visible:underline"
+                >
+                    {username}
+                </Link>
+            ) : (
+                <span>{username}</span>
+            )}
         </div>
     );
 }

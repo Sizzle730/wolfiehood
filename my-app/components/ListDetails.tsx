@@ -21,7 +21,7 @@ export default function ListDetails({ title, owner, description, items, actions,
                 </div>
 
                 <div className="flex items-center gap-1 text-sm">
-                    <OwnerBadge username={owner.username} avatarUrl={owner.avatarUrl} />
+                    <OwnerBadge investorId={owner.id} username={owner.username} avatarUrl={owner.avatarUrl} />
                     <span className="text-gray-700">· updated {formatDay(updatedAt)}</span>
                 </div>
 

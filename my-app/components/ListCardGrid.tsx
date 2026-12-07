@@ -63,7 +63,7 @@ export function ListCard({ card }: { card: ListCardSummary }) {
                     {card.title}
                 </Link>
             </h2>
-            <OwnerBadge username={card.owner.username} avatarUrl={card.owner.avatarUrl}/>
+            <OwnerBadge investorId={card.owner.id} username={card.owner.username} avatarUrl={card.owner.avatarUrl}/>
             
             
             <p className="text-sm">{symbolsText}</p>

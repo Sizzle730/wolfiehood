@@ -37,7 +37,7 @@ function AuthorLine({ author, createdAt, edited }: { author: DiscussionAuthor; c
     return (
         <div className="flex items-center gap-2 text-xs">
             <span className="font-semibold">
-                <OwnerBadge username={author.username} avatarUrl={author.avatarUrl} />
+                <OwnerBadge investorId={author.id} username={author.username} avatarUrl={author.avatarUrl} />
             </span>
             <span className="text-gray-700">
                 {formatDay(createdAt)} {edited && '(edited)'}
