@@ -75,7 +75,67 @@ export async function persistFill(tx: PoolClient, userId: string, { securityId, 
 
 export async function readPortfolio(userId: string, { tradePage, tradePageSize }: PortfolioPaging): Promise<PortfolioResponse> {
     const [portfolio] = await query<PortfolioResponse>(`
-        
+        WITH valued_positions AS (
+            SELECT p.security_id, s.symbol, p.shares, p.avg_cost, latest.close_price,
+                   p.shares * latest.close_price AS value,
+                   ((latest.close_price / p.avg_cost - 1) * 100)::double precision AS gain_percent,
+                   ((latest.close_price - prior.close_price) * 100 / NULLIF(prior.close_price, 0))::double precision AS day_change_percent
+            FROM positions as p
+            JOIN securities as s ON s.id = p.security_id
+            LEFT JOIN LATERAL (
+                SELECT date, close_price
+                FROM daily_prices
+                WHERE security_id = p.security_id
+                ORDER BY date DESC
+                LIMIT 1
+            ) AS latest ON true
+            LEFT JOIN LATERAL (${previousTradingSession}) AS previous ON true
+            LEFT JOIN daily_prices AS prior ON prior.security_id = p.security_id AND prior.date = previous.date
+            WHERE p.user_id = $1
+        ),
+        totals AS (
+            SELECT COALESCE(SUM(value), 0) AS holdings_value
+            FROM valued_positions
+        ),
+        history AS (
+            SELECT t.id, t.security_id, t.side, t.shares, t.price, t.traded_at, s.symbol
+            FROM trades as t
+            JOIN securities AS s ON s.id = t.security_id
+            WHERE t.user_id = $1
+            ORDER BY t.traded_at DESC, t.id DESC
+            LIMIT $3::integer OFFSET (($2::bigint - 1) * $3::integer)
+        )
+        SELECT jsonb_build_object(
+                'cash', trim_scale(u.cash)::text,
+                'holdingsValue', trim_scale(totals.holdings_value)::text,
+                'equity', trim_scale(u.cash + totals.holdings_value)::text,
+                'totalReturn', ((u.cash + totals.holdings_value) / $4::numeric - 1)::double precision,
+                'asOf', (SELECT date::text FROM daily_prices ORDER BY date DESC LIMIT 1)
+            ) AS summary,
+            COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                    'securityId', security_id, 'symbol', symbol, 'shares', shares,
+                    'avgCost', trim_scale(avg_cost)::text, 'close', close_price::text,
+                    'dayChangePercent', day_change_percent, 'value', trim_scale(value)::text,
+                    'gainPercent', gain_percent
+                ) ORDER BY symbol)
+                FROM valued_positions
+            ), '[]'::jsonb) AS positions,
+            jsonb_build_object(
+                'rows', COALESCE((
+                    SELECT jsonb_agg(jsonb_build_object(
+                        'id', id, 'securityId', security_id, 'symbol', symbol,
+                        'side', side, 'shares', shares, 'price', price::text,
+                        'total', trim_scale(price * shares)::text, 'tradedAt', traded_at
+                    ) ORDER BY traded_at DESC, id DESC)
+                    FROM history
+                ), '[]'::jsonb),
+                'total', (SELECT COUNT(*)::integer FROM trades WHERE user_id = $1),
+                'page', $2::bigint, 'pageSize', $3::integer
+            ) AS "tradePage"
+        FROM users as u
+        CROSS JOIN totals
+        WHERE u.id = $1
     `, [userId, tradePage, tradePageSize, STARTING_CASH]);
 
     if (portfolio?.positions.some(({ close }) => close === null)) {
