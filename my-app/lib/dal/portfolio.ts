@@ -1,7 +1,11 @@
 import 'server-only';
 
 import type { PoolClient } from 'pg';
-import type { TradeFill, TradeRequest } from '@/lib//tradingRules';
+import { query } from '@/db/db';
+import { PortfolioPaging } from '@/lib/portfolioPaging';
+import { PortfolioResponse } from '@/lib/portfolioTypes';
+import { STARTING_CASH, TradeFill, TradeRequest } from '@/lib//tradingRules';
+import { previousTradingSession } from './market';
 
 interface TradeInputs {
     price: string | null;
@@ -67,4 +71,15 @@ export async function persistFill(tx: PoolClient, userId: string, { securityId, 
         RETURNING id, security_id AS "securityId", side, shares, price::text, traded_at AS "tradedAt"
     `, [userId, securityId, side, shares, price]);
     return { ...fill, tradedAt: fill.tradedAt.toISOString() };
+}
+
+export async function readPortfolio(userId: string, { tradePage, tradePageSize }: PortfolioPaging): Promise<PortfolioResponse> {
+    const [portfolio] = await query<PortfolioResponse>(`
+        
+    `, [userId, tradePage, tradePageSize, STARTING_CASH]);
+
+    if (portfolio?.positions.some(({ close }) => close === null)) {
+        throw new Error('A portfolio position is missing its closing price.')
+    }
+    return portfolio ?? null
 }
