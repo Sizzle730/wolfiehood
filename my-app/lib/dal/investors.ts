@@ -1,7 +1,9 @@
 import { query } from "@/db/db";
 import { ListCardSummary, listTitle } from "../listRules";
-import { PublicHolding, PublicInvestorProfile, PublicPortfolio } from "../investorTypes";
+import { InvestorSearchOptions } from "../investorSearch";
+import { PublicHolding, PublicInvestorProfile, PublicPortfolio, type InvestorSearchPage } from "../investorTypes";
 import { readPortfolio } from "./portfolio";
+import { STARTING_CASH } from "../tradingRules";
 
 interface PublishedListRow {
     id: string;
@@ -105,4 +107,78 @@ async function findPublicPortfolio(userId: string): Promise<PublicPortfolio | un
     }
 
     return { totalReturn: portfolio.summary.totalReturn, holdings };
+}
+
+const sortColumns = {
+    totalReturn: 'gain',
+    publishedListCount: 'published_count',
+    username: 'LOWER(username)',
+} as const;
+
+
+export async function searchInvestors({ q, sort, direction, page, pageSize }: InvestorSearchOptions): Promise<InvestorSearchPage> {
+    const order = `${sortColumns[sort]} ${direction === 'ascending' ? 'ASC' : 'DESC'} NULLS LAST, LOWER(username) ASC, id ASC`;
+    const [result] = await query<Pick<InvestorSearchPage, 'rows' | 'total'>>(`
+        WITH matching AS (
+            SELECT id, username, cash, share_portfolio, avatar IS NOT NULL AS has_avatar
+            FROM users
+            WHERE $1::text IS NULL OR STRPOS(LOWER(username), LOWER($1)) > 0
+        ),
+        held AS (
+            SELECT p.user_id, p.security_id, p.shares
+            FROM positions AS p
+            JOIN matching AS m ON m.id = p.user_id AND m.share_portfolio
+        ),
+        quotes AS (
+            SELECT h.security_id, latest.close_price
+            FROM (SELECT DISTINCT security_id FROM held) AS h
+            CROSS JOIN LATERAL (
+                SELECT close_price
+                FROM daily_prices
+                WHERE security_id = h.security_id
+                ORDER BY date DESC
+                LIMIT 1
+            ) AS latest
+        ),
+        holdings AS (
+            SELECT h.user_id, SUM(h.shares * q.close_price) AS value
+            FROM held AS h
+            JOIN quotes AS q USING (security_id)
+            GROUP BY h.user_id
+        ),
+        published AS (
+            SELECT l.owner_id, COUNT(*)::int AS count
+            FROM lists AS l
+            JOIN matching AS m ON m.id = l.owner_id
+            WHERE l.published_at IS NOT NULL
+            GROUP BY l.owner_id
+        ),
+        scored AS (
+            SELECT m.id, m.username, m.has_avatar, COALESCE(p.count, 0) AS published_count, CASE WHEN m.share_portfolio THEN m.cash + COALESCE(h.value, 0) - $4::numeric END AS gain
+            FROM matching AS m
+            LEFT JOIN holdings AS h ON h.user_id = m.id
+            LEFT JOIN published AS p ON p.owner_id = m.id
+        ),
+        requested_page AS (
+            SELECT *
+            FROM scored
+            ORDER BY ${order}
+            LIMIT $3::int OFFSET (($2::bigint - 1) * $3::int)
+        )
+        SELECT (SELECT COUNT(*)::int FROM matching) AS total,
+               COALESCE(jsonb_agg(
+                   jsonb_build_object(
+                       'id', id,
+                       'username', username,
+                       'avatarUrl', CASE WHEN has_avatar THEN '/api/users/' || id::text || '/avatar' END,
+                       'publishedListCount', published_count
+                   ) || CASE WHEN gain IS NULL THEN '{}'::jsonb
+                             ELSE jsonb_build_object('totalReturn', (gain / $4::numeric)::double precision)
+                        END
+                   ORDER BY ${order}
+               ), '[]'::jsonb) AS rows
+        FROM requested_page
+    `, [q, page, pageSize, STARTING_CASH]);
+
+    return { ...result, page, pageSize };
 }

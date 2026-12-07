@@ -22,3 +22,18 @@ export interface PublicInvestorProfile {
     publishedLists: ListCardSummary[];
     portfolio?: PublicPortfolio;
 }
+
+export interface InvestorSearchRow {
+    id: string;
+    username: string;
+    avatarUrl: string | null;
+    publishedListCount: number;
+    totalReturn?: number;
+}
+
+export interface InvestorSearchPage {
+    rows: InvestorSearchRow[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
