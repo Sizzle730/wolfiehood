@@ -18,6 +18,12 @@ export async function lockAccount(tx: PoolClient, userId: string): Promise<boole
     return result.rowCount === 1;
 }
 
+export async function resetPortfolio(tx: PoolClient, userId: string): Promise<void> {
+    await tx.query('DELETE FROM positions WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM trades WHERE user_id = $1', [userId]);
+    await tx.query('UPDATE users SET cash = $2 WHERE id = $1', [userId, STARTING_CASH]);
+}
+
 export async function readTradeInputs(tx: PoolClient, userId: string, { securityId, shares }: TradeRequest): Promise<TradeInputs | null> {
     const { rows: [inputs] } = await tx.query<TradeInputs>(`
         SELECT CASE WHEN latest.close_price > 0 THEN latest.close_price::text END AS price,
