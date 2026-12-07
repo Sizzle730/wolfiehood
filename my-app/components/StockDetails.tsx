@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Change, formatClose } from "@/components/MarketOverview";
+import StockTradeAction from '@/components/StockTradeAction';
 import { RATING_LABELS } from "@/lib/listRules";
 import type { MarketIndex, StockDetail } from "@/lib/marketTypes";
 
@@ -60,21 +61,26 @@ export default function StockDetails({ stock }: { stock: StockDetail }) {
     return (
         <div className="mx-auto max-w-6xl space-y-4">
             <Link href='/markets' className={`text-sm ${linkClass}`}>Back to Markets</Link>
-            <header className="flex flex-wrap items-baseline gap-x-2">
-                <div>
-                    <div>
+            <header className="grid items-center gap-x-4 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2">
                         <h1 className="text-2xl font-semibold tracking-tight">{symbol}</h1>
-                        <p className="text-xl text-stone-700">{companyName}</p>
+                        <p className="text-2xl text-stone-700">{companyName}</p>
                     </div>
-                    {marketContext && <p className="mt-1 text-sm text-stone-600">{marketContext}</p>}
+                    {marketContext && <p className="mt-1 text-xs text-stone-600">{marketContext}</p>}
                 </div>
-                {market && (
-                    <div className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="sr-only">Latest Close</span>
-                        <span className="text-2xl font-semibold tabular-nums">{formatClose(market.close)}</span>
-                        <Change value={market.dayChangePercent}/>
-                    </div>
-                )}
+                <div className="flex flex-wrap items-center justify-end gap-3 justify-self-end">
+                    {market && (
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                            <span className="sr-only">Latest close</span>
+                            <span className="text-2xl font-semibold tabular-nums">
+                                {formatClose(market.close)}
+                            </span>
+                            <Change value={market.dayChangePercent} />
+                        </div>
+                    )}
+                    <StockTradeAction key={stock.id} target={{ securityId: stock.id, symbol, companyName, close: market?.close ?? null }} />
+                </div>
             </header>
             <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-4">
