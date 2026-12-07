@@ -3,19 +3,19 @@ import { UUID_PATTERN } from "./definitions";
 export const MAX_TRADE_SHARES = 2_147_483_647;
 export type TradeSide = 'BUY' | 'SELL';
 
-export interface TradingRequest {
+export interface TradeRequest {
     securityId: string;
     side: TradeSide;
     shares: number;
 }
 
-export interface TradeFill extends TradingRequest {
+export interface TradeFill extends TradeRequest {
     id: string;
     price: string;
     tradedAt: string;
 }
 
-export function parseTradingRequest(body: unknown): TradingRequest | null {
+export function parseTradingRequest(body: unknown): TradeRequest | null {
     if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
     if (Object.keys(body).some((key) => !['securityId', 'side', 'shares'].includes(key))) return null;
 
