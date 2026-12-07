@@ -195,3 +195,88 @@ test('missing data and unknown symbols render their expected states', async ({ p
     await page.goto('/stock/NO-SUCH-SYMBOL');
     await expect(page.getByRole('heading', { name: /Page not found/ })).toBeVisible();
 });
+
+test('draft item API creates a draft atomically and appends without duplicates', async ({ request }) => {
+    const login = await request.post('/api/auth/login', { data: credentials });
+    expect(login.status()).toBe(204);
+
+    const [stock] = await query<{ id: string }>("SELECT id FROM securities WHERE symbol = 'DETAIL'");
+    const [second] = await query<{ id: string }>("SELECT id FROM securities WHERE symbol = 'SHORT'");
+    const missing = await request.post('/api/lists', { data: { firstItem: { securityId: '10000000-0000-4000-8000-000000000000', rating: 1 } } });
+    expect(missing.status()).toBe(404);
+
+    const choices = await request.get('/api/lists?scope=myDrafts');
+    expect(await choices.json()).toMatchObject({ total: 1 });
+
+    const created = await request.post('/api/lists', { data: { firstItem: { securityId: stock.id, rating: 1 } } });
+    expect(created.status()).toBe(201);
+
+    const draft = await created.json();
+    expect(draft).toMatchObject({ publishedAt: null, stockCount: 1, previewSymbols: ['DETAIL'] });
+
+    const url = `/api/lists/${draft.id}/items`;
+    const data = { securityId: second.id, rating: -1 };
+    const responses = await Promise.all([request.post(url, { data }), request.post(url, { data })]);
+    expect(responses.map((response) => response.status()).sort()).toEqual([201, 409]);
+
+    const updated = await request.get(`/api/lists/${draft.id}`);
+    expect(await updated.json()).toMatchObject({
+        stockCount: 2,
+        items: [
+            { symbol: 'DETAIL', rating: 1, positionIndex: 0 },
+            { symbol: 'SHORT', rating: -1, positionIndex: 1 },
+        ],
+    });
+});
+
+test('draft item API enforces sign-in, ownership, and publication', async ({ request }) => {
+    const [stock] = await query<{ id: string }>("SELECT id FROM securities WHERE symbol = 'SHORT'");
+    const [published] = await query<{ id: string }>("SELECT id FROM lists WHERE title = 'Published A'");
+    const data = { securityId: stock.id, rating: 0 };
+    const ownPublishedUrl = `/api/lists/${published.id}/items`;
+    expect((await request.post(ownPublishedUrl, { data })).status()).toBe(401);
+
+    const login = await request.post('/api/auth/login', { data: credentials });
+    expect(login.status()).toBe(204);
+    expect((await request.post(ownPublishedUrl, { data })).status()).toBe(409);
+
+    const [other] = await query<{ id: string }>(`
+        INSERT INTO users (email, username, password_hash)
+        VALUES ('other-drafts@example.test', 'Other Owner', 'unused') RETURNING id
+    `);
+    const lists = await query<{ id: string; published_at: Date | null }>(`
+        INSERT INTO lists (owner_id, published_at) VALUES ($1, NULL), ($1, now())
+        RETURNING id, published_at
+    `, [other.id]);
+    for (const list of lists) {
+        const response = await request.post(`/api/lists/${list.id}/items`, { data });
+        expect(response.status()).toBe(list.published_at ? 403 : 404);
+    }
+});
+
+test('Add to List offers drafts, rejects a duplicate, and opens the new draft', async ({ page }) => {
+    const [draft] = await query<{ id: string }>("SELECT id FROM lists WHERE published_at IS NULL");
+    await page.goto('/stock/DETAIL');
+    await expect(page.getByRole('heading', { name: 'DETAIL', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add to List', exact: true })).toHaveCount(0);
+
+    const login = await page.request.post('/api/auth/login', { data: credentials });
+    expect(login.status()).toBe(204);
+    await page.reload();
+    await page.getByRole('button', { name: 'Add to List', exact: true }).click();
+
+    const modal = page.getByRole('dialog', { name: 'Add DETAIL to a list' });
+    const draftPicker = modal.getByRole('combobox', { name: 'Draft', exact: true });
+    const submit = modal.getByRole('button', { name: 'Add to List', exact: true });
+    await expect(draftPicker.locator('option')).toHaveCount(2);
+    await draftPicker.selectOption(draft.id);
+    await submit.click();
+    await expect(modal.getByRole('alert')).toHaveText('This draft already contains this stock.');
+    await draftPicker.selectOption('');
+    await modal.getByRole('combobox', { name: 'Rating' }).selectOption('-1');
+    await submit.click();
+    await expect(page).toHaveURL(/\/lists\/[0-9a-f-]+$/);
+
+    const item = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'DETAIL', exact: true }) });
+    await expect(item.getByRole('cell', { name: 'Sell', exact: true })).toBeVisible();
+});
