@@ -1,5 +1,6 @@
 import { PublicHolding } from "@/lib/investorTypes";
 import { formatPercent, formatPrice } from "@/lib/listRules";
+import Link from "next/link";
 
 interface PublicPortfolioPanelProps {
     holdings: PublicHolding[];
@@ -41,7 +42,11 @@ export default function PublicPortfolioPanel({ holdings }: PublicPortfolioPanelP
                             <tbody>
                                 {holdings.map((holding) => (
                                     <tr key={holding.symbol} className="border-b border-gray-100 last:border-b-0">
-                                        <td className="px-3 py-1.5 text-left font-semibold text-red-800">{holding.symbol}</td>
+                                        <td className="px-3 py-1.5 text-left font-semibold text-red-800">
+                                            <Link
+                                                href={`/stock/${encodeURIComponent(holding.symbol)}`}
+                                                className="underline-offset-4 hover:underline focus-visible:underline">
+                                                    {holding.symbol}</Link></td>
                                         <td className="px-3 py-1.5 tabular-nums">{holding.shares}</td>
                                         <td className="px-3 py-1.5 tabular-nums">{formatPrice(holding.avgCost)}</td>
                                         <td className="px-3 py-1.5 tabular-nums">{formatPrice(holding.close)}</td>

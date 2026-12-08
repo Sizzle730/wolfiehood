@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDay, formatPercent, formatPrice, ListCardSummary, ListItemDetail, RATING_LABELS } from "@/lib/listRules";
 import OwnerBadge from "./OwnerBadge";
 import { ReactNode } from "react";
@@ -73,7 +74,14 @@ function ListItemRow({ item }: { item: ListItemDetail; }) {
 
     return (
         <tr>
-            <td className="py-2 pr-3 font-semibold text-red-800">{item.symbol}</td>
+            <td className="py-2 pr-3 font-semibold text-red-800">
+                <Link
+                    href={`/stock/${encodeURIComponent(item.symbol)}`}
+                    className="underline-offset-4 hover:underline focus-visible:underline"
+                >
+                    {item.symbol}
+                </Link>
+            </td>
             <td className="py-2 pr-3 text-gray-800">{item.companyName}</td>
             <td className="py-2 pr-3 font-bold">{RATING_LABELS[item.rating]}</td>
             <td className="py-2 pr-3 text-right tabular-nums">{formatPrice(item.close)}</td>
