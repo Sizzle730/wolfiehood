@@ -1,0 +1,9 @@
+ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol
+GE|GE Aerospace Common Stock|N|GE|N|100|N|GE
+JPM|JP Morgan Chase & Co. Common Stock|N|JPM|N|100|N|JPM
+KO|Coca-Cola Company (The) Common Stock|N|KO|N|100|N|KO
+SPY|SPDR S&P 500 ETF Trust|P|SPY|Y|100|N|SPY
+TRV|The Travelers Companies, Inc. Common Stock|N|TRV|N|100|N|TRV
+XOM|Exxon Mobil Corporation Common Stock|N|XOM|N|100|N|XOM
+ZTST|NYSE TEST STOCK|N|ZTST|N|100|Y|ZTST
+File Creation Time: 1204202618:31|||||||
