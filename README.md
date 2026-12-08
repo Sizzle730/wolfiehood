@@ -21,6 +21,8 @@ CREATE ROLE wolfiehood LOGIN;
 CREATE DATABASE wolfiehood OWNER wolfiehood;
 CREATE DATABASE wolfiehood_test OWNER wolfiehood;
 ```
+> [!NOTE]
+> If using `psql`, open the PostgresSQL CLI using `sudo -u postgres psql`.
 
 Next, create `my_app/.env` with your own filled in values based on the secret keys you have and the PostgreSQL address your local machine is using. Generate a local SESSION_SECRET with `openssl rand -hex 32`. (Make sure to URL-encode any special characters in the database password.)
 
