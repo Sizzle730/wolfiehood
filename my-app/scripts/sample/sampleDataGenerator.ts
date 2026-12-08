@@ -340,7 +340,7 @@ export class SampleDataGenerator {
             account.holdings.delete(stock);
         }
         else {
-            holding.shares = holding.shares = shares;
+            holding.shares = holding.shares - shares;
         }
         account.cash = account.cash + shares * price;
 
