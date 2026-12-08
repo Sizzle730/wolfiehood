@@ -2,8 +2,7 @@ import { findVisibleLists } from '@/lib/dal/lists';
 import { Metadata } from 'next';
 import { DEFAULT_LIST_QUERY, ListQueryToSearch, parseListQuery } from '@/lib/listRules';
 import { getViewer } from '@/lib/session';
-import React, { Suspense } from 'react'
-import next from 'next';
+import { Suspense } from 'react'
 import ListsScreen from '@/components/ListsScreen';
 
 export const metadata: Metadata = { title: 'Lists - Wolfiehood'};

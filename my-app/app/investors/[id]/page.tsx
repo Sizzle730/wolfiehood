@@ -1,4 +1,4 @@
-import NotFound from "@/app/not-found";
+import { notFound } from "next/navigation";
 import InvestorProfileHeader from "@/components/InvestorProfileHeader";
 import PublicPortfolioPanel from "@/components/PublicPortfolioPanel";
 import PublishedListsGrid from "@/components/PublishedListGrid";
@@ -29,18 +29,13 @@ export default function InvestorPage({ params }: InvestorPageProps) {
 
 async function InvestorContent({ params }: InvestorPageProps) {
     const { id } = await params;
-    if (!UUID_PATTERN.test(id)) {
-        NotFound();
-    }
+    if (!UUID_PATTERN.test(id)) notFound();
 
     const viewer = await getViewer();
     const viewerId = viewer === null ? null : viewer.id;
     const profile = await readPublicProfile(id, viewerId);
     
-    if (profile === null) {
-        NotFound();
-        return;
-    }
+    if (profile === null) notFound();
 
     const portfolio = profile.portfolio;
 

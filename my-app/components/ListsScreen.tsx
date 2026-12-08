@@ -44,6 +44,7 @@ export default function ListsScreen({ appliedQuery, listCards, total, signedIn }
     }
 
     function handleClear() {
+        setFilters({ owner: '', symbol: '' });
         router.push('/lists');
     }
 

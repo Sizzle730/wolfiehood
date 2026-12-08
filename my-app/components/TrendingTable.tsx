@@ -1,5 +1,6 @@
 import { formatPercent, formatPrice } from "@/lib/listRules";
 import { TrendingRow } from "@/lib/trendingTypes";
+import Link from "next/link";
 
 interface TrendingTableProps {
     rows: TrendingRow[];
@@ -51,7 +52,11 @@ function TrendingTableRow({ row }: { row: TrendingRow }) {
     return (
         <tr className="border-b border-gray-100 last:border-b-0">
             <td className="px-3 py-1.5 font-bold">{row.rank}</td>
-            <td className="px-3 py-1.5 font-semibold text-red-800">{row.symbol}</td>
+            <td className="px-3 py-1.5">
+                <Link href={`/stock/${encodeURIComponent(row.symbol)}`} className="font-semibold text-red-800 underline-offset-4 hover:underline focus-visible:underline">
+                    {row.symbol}
+                </Link>
+            </td>
             <td className="px-3 py-1.5 tabular-nums">{row.score}</td>
             <td className="px-3 py-1.5 tabular-nums">{row.investorCount}</td>
             <td className="px-3 py-1.5 tabular-nums">{row.bullishCount}</td>
