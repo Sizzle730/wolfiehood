@@ -14,16 +14,17 @@ export interface SampleSize {
     commentLikes: number;
     replyLikes: number;
     stockPool: number;  // the total number of stocks that are traded and talked about
+    maxListsPerUser: number;
 }
 
 export const SAMPLE_SIZES: Record<'full' | 'small', SampleSize> = {
     full: {
         users: 500, lists: 2000, comments: 20000, replies: 5000, trades: 50000,
-        listLikes: 5000, commentLikes: 5000, replyLikes: 1000, stockPool: 200,
+        listLikes: 5000, commentLikes: 5000, replyLikes: 1000, stockPool: 200, maxListsPerUser: 20
     },
     small: { // for e2e tests
         users: 20, lists: 60, comments: 200, replies: 50, trades: 600,
-        listLikes: 100, commentLikes: 80, replyLikes: 20, stockPool: 30,
+        listLikes: 100, commentLikes: 80, replyLikes: 20, stockPool: 30, maxListsPerUser: 5
     },
 };
 

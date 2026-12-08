@@ -10,6 +10,8 @@
     "migrate": "tsx scripts/migrate.ts",
     "import:universe": "tsx scripts/importUniverse.ts",
     "import:fundamentals": "tsx scripts/importFundamentals.ts",
+    "sample:generate": "tsx scripts/sampleGenerate.ts",
+    "sample:reset": "tsx scripts/sampleReset.ts",
     "lint": "eslint",
     "test:e2e": "playwright test",
     "import:prices": "tsx scripts/importPrices.ts"

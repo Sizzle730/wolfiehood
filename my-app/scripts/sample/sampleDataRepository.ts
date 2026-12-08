@@ -12,6 +12,10 @@ export async function requireEmptyUsers(tx: PoolClient): Promise<void> {
     }
 }
 
+export async function clearUserData(tx: PoolClient): Promise<void> {
+    await tx.query('TRUNCATE users CASCADE');
+}
+
 export async function readHistoricalCloses(tx: PoolClient, poolSize: number): Promise<HistoricalCloses> {
     const stockResult = await tx.query<{ id: string; symbol: string }>(`
         SELECT s.id, s.symbol
