@@ -25,6 +25,13 @@ export default function DiscussionPanel({ target, initialThread }: DiscussionPan
     const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
     const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [prevInitialThread, setPrevInitialThread] = useState(initialThread);
+
+    if (initialThread !== prevInitialThread) {
+        setPrevInitialThread(initialThread);
+        setComments(initialThread);
+        setSort('newest');
+    }
 
     function updateComment(commentId: string, change: (comment: DiscussionComment) => DiscussionComment) {
         setComments((previous) => previous.map((comment) => {
