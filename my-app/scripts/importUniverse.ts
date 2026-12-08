@@ -136,7 +136,7 @@ function parseSp500(text: string): Map<string, Sp500Member> {
 }
 
 function cleanCompanyName(name: string): string {
-    const dashPos = name.indexOf('-');
+    const dashPos = name.indexOf(' - ');
     if (dashPos === -1) {
         return name.trim();
     }
