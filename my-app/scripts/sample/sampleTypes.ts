@@ -52,12 +52,14 @@ export function readSampleConfig(options: string[]): SampleConfig {
             if (value !== 'full' && value !== 'small') {
                 throw new Error('--size must be either full or small');
             }
+            sizeName = value;
         }
         else if (option.startsWith('--reference-date=')) {
-            const referenceDate = option.slice(17);
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(referenceDate)) {
+            const value = option.slice(17);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
                 throw new Error('--reference-date must be in YYYY-MM-DD format');
             }
+            referenceDate = value;
         }
         else {
             throw new Error(`Unknown option ${option}. Maybe check spaces?`);
