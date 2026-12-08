@@ -71,6 +71,26 @@ npm run import:fundamentals
 - `import:prices` taken an inclusive start and end date. For the initial report, a year of history will take about 76 minutes to load in due to rate limits. Make sure to choose an end date of a completed trading day. Completed dates that have been loaded already are skipped.
 - `import:fundamentals` loads annual financial figure from SEC EDGAR using the user agent config in the script.
 
+## Sample Data
+
+To generate sample data, after importing market data, run:
+
+```bash
+npm run sample:generate
+```
+
+To reset the data:
+```bash
+npm run sample:reset
+```
+
+Both accept optional flags (pass them after `--`, e.g. `npm run sample:generate -- --size=small --seed=42`):
+- `--seed=N` makes the generated data repeatable (integer)
+- `--size=full|small` controls how much data is generated (default `full`, use `small` for testing)
+- `--reference-date=YYYY-MM-DD` sets the date the sample activity is generated relative to
+
+
+
 ## Test and Check
 
 ```bash
