@@ -262,6 +262,8 @@ async function importUniverse() {
     
     console.log('');
     console.log(`Imported ${universe.length} securities`);
+    console.log(`S&P 500 members: ${counts.sp500}`);
+    console.log(`Dow 30 members: ${counts.dow30}`);
     
     const savedSymbols = new Set(universe.map((security) => security.symbol));
     const missingDow = DOW_30_SYMBOLS.filter((symbol) => !savedSymbols.has(symbol));
