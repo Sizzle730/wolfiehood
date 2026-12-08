@@ -220,7 +220,7 @@ async function importFundamentals() {
                 }
             }
 
-            const figures = fundamentalsFor(cik);
+            const figures = fundamentalsFor(cik.replace(/^0+/, ''));
             if (figures === null) {
                 await client.query('UPDATE securities SET cik = $1 WHERE id = $2', [cik, security.id]);
                 continue;
