@@ -1,4 +1,4 @@
-# Wolfiehood (Team Bucks)
+# Wolfiehood
 
 Wolfiehood is a stock-trading sim app built with Next.js and PostgreSQL. The full app lives in the `my-app/` directory.
 
@@ -111,3 +111,5 @@ npm run lint
 ## Project References
 - [Design document](docs/FinalProjectDesignDoc.pdf)
 - [OpenAPI contract](docs/openapi.yaml)
+
+Wolfiehood was our final project for CSE 316
